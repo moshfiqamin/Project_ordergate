@@ -1,0 +1,364 @@
+// =============================================================================
+// OrderGate - database schema (PostgreSQL via Prisma)            [DATABASE LAYER]
+// Scope: Common workflows + Module 1 (Enquiry & Style Engineering)
+//        + Module 2 (Capacity Calendar & Delivery Feasibility)
+//
+// Conventions used throughout this file:
+//   * Money / minutes / SMV use Decimal (never Float) so rounding is predictable.
+//   * Calendar days use @db.Date so there is no time-zone drift (no off-by-one days).
+//   * "Versioned" tables are append-only: a change is a NEW row, never an UPDATE.
+//   * Extra DB-level guards that Prisma cannot express (CHECK, EXCLUDE) live in the
+//     hand-written SQL migration  prisma/migrations/*_db_guards/migration.sql
+// =============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ---------------------------------------------------------------------------
+// COMMON WORKFLOWS
+// ---------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  MERCHANDISER
+  INDUSTRIAL_ENGINEER
+  PRODUCTION_PLANNER
+  COMMERCIAL_MANAGER
+}
+
+/// Common #1 + #2: users who can log in. Role drives RBAC (enforced on the server).
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role
+  active       Boolean  @default(true) // deactivated users can no longer sign in
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  enquiries Enquiry[]
+}
+
+/// Common #3: audit trail. Written in the same transaction as the change it describes.
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actorName String
+  actorRole String
+  action    String // e.g. "smv.version.create"
+  entity    String // e.g. "Operation"
+  entityId  String
+  reason    String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([createdAt])
+}
+
+/// Factory-wide settings (single row, id = 1). Lead times drive the backward schedule.
+model FactorySettings {
+  id                 Int      @id @default(1)
+  weeklyOffDays      Int[] // 0=Sun .. 5=Fri .. 6=Sat. Bangladesh default: [5] (Friday)
+  bookingDays        Int      @default(2) // shipment booking before ship date
+  packingDays        Int      @default(2)
+  finishingDays      Int      @default(3)
+  cuttingDays        Int      @default(2)
+  fabricBufferDays   Int      @default(3) // safety buffer between fabric in-house and cutting
+  holdValidityDays   Int      @default(7) // default life of a capacity hold
+  updatedAt          DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// MODULE 1 - ENQUIRY AND STYLE ENGINEERING
+// ---------------------------------------------------------------------------
+
+/// A garment style the factory can make (catalogue entry the enquiry points to).
+model Style {
+  id          String   @id @default(cuid())
+  code        String   @unique // e.g. ST-4410
+  name        String
+  category    String // garment category, e.g. "Knit top"
+  description String?
+  imageUrl    String?
+  createdAt   DateTime @default(now())
+
+  enquiries Enquiry[]
+}
+
+enum EnquiryStatus {
+  DRAFT
+  OPEN
+  QUOTED
+  CONFIRMED
+  LOST
+}
+
+/// Module 1 / Feature 1: buyer enquiry.
+model Enquiry {
+  id                 String        @id @default(cuid())
+  reference          String        @unique // unique within the factory, e.g. ENQ-2027-0041
+  buyerName          String
+  styleId            String
+  style              Style         @relation(fields: [styleId], references: [id])
+  quantity           Int // total ordered pieces
+  targetPricePerPc   Decimal       @db.Decimal(10, 4)
+  currency           String        @default("USD")
+  shipmentDate       DateTime      @db.Date
+  status             EnquiryStatus @default(OPEN)
+  createdById        String
+  createdBy          User          @relation(fields: [createdById], references: [id])
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  breakdown    EnquiryBreakdown[]
+  bulletin     Bulletin?
+  consumption  ConsumptionBasis?
+  allocations  CapacityAllocation[]
+  feasibility  FeasibilityRun[]
+
+  @@index([status])
+  @@index([shipmentDate])
+}
+
+/// One cell of the size x colour matrix. Sum of all cells must equal Enquiry.quantity.
+model EnquiryBreakdown {
+  id        String  @id @default(cuid())
+  enquiryId String
+  enquiry   Enquiry @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  colour    String
+  size      String
+  quantity  Int
+
+  @@unique([enquiryId, colour, size])
+}
+
+enum OperationCategory {
+  CUTTING
+  SEWING
+  FINISHING
+}
+
+/// Module 1 / Feature 2: the reusable operation (master record, no SMV here).
+model Operation {
+  id              String            @id @default(cuid())
+  code            String            @unique // e.g. SEW-110
+  name            String            @unique // e.g. Attach Collar
+  category        OperationCategory
+  machineType     String
+  garmentCategory String
+  description     String?
+  imageUrl        String?
+  active          Boolean           @default(true) // false = hidden from NEW bulletins only
+  createdAt       DateTime          @default(now())
+
+  versions         OperationSmvVersion[]
+  bulletinOps      BulletinOperation[]
+}
+
+/// Append-only SMV history. An SMV is never overwritten: new value = new row.
+/// DB guards (see db_guards migration): smv > 0, and no two versions of the same
+/// operation may have overlapping effective periods.
+model OperationSmvVersion {
+  id            String    @id @default(cuid())
+  operationId   String
+  operation     Operation @relation(fields: [operationId], references: [id], onDelete: Restrict)
+  version       Int
+  smv           Decimal   @db.Decimal(8, 4)
+  effectiveFrom DateTime  @db.Date
+  effectiveTo   DateTime? @db.Date // null = still current
+  note          String?
+  createdById   String
+  createdByName String
+  createdAt     DateTime  @default(now())
+
+  bulletinOps BulletinOperation[]
+
+  @@unique([operationId, version])
+  @@unique([operationId, effectiveFrom])
+}
+
+/// Module 1 / Feature 3: the operation bulletin of one enquiry style.
+model Bulletin {
+  id           String   @id @default(cuid())
+  enquiryId    String   @unique
+  enquiry      Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  totalSmv     Decimal  @db.Decimal(10, 4) // minutes per piece (snapshot)
+  totalMinutes Decimal  @db.Decimal(14, 2) // totalSmv * enquiry quantity (snapshot)
+  updatedById  String
+  updatedAt    DateTime @updatedAt
+  createdAt    DateTime @default(now())
+
+  operations BulletinOperation[]
+}
+
+/// A line of the bulletin. SMV is SNAPSHOTTED so a past estimate stays reproducible.
+model BulletinOperation {
+  id            String               @id @default(cuid())
+  bulletinId    String
+  bulletin      Bulletin             @relation(fields: [bulletinId], references: [id], onDelete: Cascade)
+  sequence      Int
+  operationId   String? // null for a style-specific (custom) operation
+  operation     Operation?           @relation(fields: [operationId], references: [id])
+  smvVersionId  String? // the exact SMV version used
+  smvVersion    OperationSmvVersion? @relation(fields: [smvVersionId], references: [id])
+  code          String
+  name          String
+  machineType   String
+  category      OperationCategory
+  smv           Decimal              @db.Decimal(8, 4)
+  isCustom      Boolean              @default(false)
+
+  @@unique([bulletinId, sequence])
+}
+
+enum ConsumptionBasisUnit {
+  PER_PIECE
+  PER_DOZEN
+}
+
+/// Module 1 / Feature 4: fabric + trim consumption basis of an enquiry.
+model ConsumptionBasis {
+  id                  String               @id @default(cuid())
+  enquiryId           String               @unique
+  enquiry             Enquiry              @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  fabricName          String
+  fabricUnit          ConsumptionBasisUnit @default(PER_PIECE)
+  fabricConsumption   Decimal              @db.Decimal(10, 4) // metres (or kg) per piece / per dozen
+  wastagePct          Decimal              @db.Decimal(5, 2)
+  supplierLeadDays    Int // supplier lead time for fabric, in calendar days
+  // derived, stored so history stays reproducible
+  fabricPerPiece      Decimal              @db.Decimal(10, 4)
+  totalFabricRequired Decimal              @db.Decimal(14, 2)
+  latestFabricInhouse DateTime             @db.Date
+  updatedAt           DateTime             @updatedAt
+
+  trims TrimItem[]
+}
+
+model TrimItem {
+  id            String           @id @default(cuid())
+  basisId       String
+  basis         ConsumptionBasis @relation(fields: [basisId], references: [id], onDelete: Cascade)
+  name          String
+  unit          String // pcs, m, cone ...
+  perPiece      Decimal          @db.Decimal(10, 4)
+  totalRequired Decimal          @db.Decimal(14, 2) // perPiece * qty * (1 + wastage)
+}
+
+// ---------------------------------------------------------------------------
+// MODULE 2 - CAPACITY CALENDAR AND DELIVERY FEASIBILITY
+// ---------------------------------------------------------------------------
+
+/// Module 2 / Feature 1: master record of a sewing line.
+model ProductionLine {
+  id            String   @id @default(cuid())
+  code          String   @unique // LN-03
+  name          String
+  operatorCount Int
+  hoursPerDay   Decimal  @db.Decimal(4, 2)
+  categories    String[] // garment categories it can run
+  floorNote     String?
+  imageUrl      String?
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  efficiencyRevisions EfficiencyRevision[]
+  exceptions          CalendarException[]
+  allocations         CapacityAllocation[]
+}
+
+/// Append-only efficiency profile (dated), so earlier estimates can be reproduced.
+model EfficiencyRevision {
+  id            String         @id @default(cuid())
+  lineId        String
+  line          ProductionLine @relation(fields: [lineId], references: [id], onDelete: Restrict)
+  efficiencyPct Decimal        @db.Decimal(5, 2)
+  effectiveFrom DateTime       @db.Date
+  reason        String?
+  createdByName String
+  createdAt     DateTime       @default(now())
+
+  @@unique([lineId, effectiveFrom])
+}
+
+enum ExceptionType {
+  HOLIDAY // government holiday
+  EID_SHUTDOWN
+  COMPENSATING_DAY // an off day that is worked instead
+  OVERTIME // extra hours on a working day
+  MAINTENANCE // blocks ONE line
+}
+
+/// Module 2 / Feature 2: dated exception to the weekly calendar.
+model CalendarException {
+  id           String         @id @default(cuid())
+  type         ExceptionType
+  startDate    DateTime       @db.Date
+  endDate      DateTime       @db.Date
+  lineId       String? // null = whole factory
+  line         ProductionLine? @relation(fields: [lineId], references: [id])
+  extraHours   Decimal?       @db.Decimal(4, 2) // OVERTIME only
+  reason       String
+  createdByName String
+  createdAt    DateTime       @default(now())
+  revokedAt    DateTime? // soft delete so history is kept
+  revokedBy    String?
+
+  @@index([startDate, endDate])
+}
+
+enum AllocationStatus {
+  HELD // tentative, against an outstanding quotation
+  COMMITTED // confirmed order
+  RELEASED // returned to the free pool
+}
+
+/// Module 2 / Feature 3: minutes of a line-week reserved by an enquiry.
+/// One row per (enquiry, line, week). Commit/hold runs inside a transaction that takes a
+/// per-line-week advisory lock, so two users can never commit the same free minutes.
+model CapacityAllocation {
+  id          String           @id @default(cuid())
+  enquiryId   String
+  enquiry     Enquiry          @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  lineId      String
+  line        ProductionLine   @relation(fields: [lineId], references: [id])
+  weekStart   DateTime         @db.Date // Saturday that starts the factory week
+  minutes     Int
+  status      AllocationStatus
+  expiresAt   DateTime? // only for HELD
+  createdByName String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@unique([enquiryId, lineId, weekStart])
+  @@index([lineId, weekStart])
+}
+
+/// Module 2 / Feature 4: stored result of each backward-schedule run (for traceability).
+model FeasibilityRun {
+  id               String   @id @default(cuid())
+  enquiryId        String
+  enquiry          Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  runOn            DateTime @db.Date // the "today" used
+  shipmentDate     DateTime @db.Date
+  feasible         Boolean
+  constraint       String // NONE | CAPACITY | FABRIC_LEAD_TIME | SHIP_DATE_TOO_SOON | NO_BULLETIN | NO_LINES
+  latestStartDate  DateTime? @db.Date
+  requiredMinutes  Int
+  availableMinutes Int
+  detail           Json
+  createdByName    String
+  createdAt        DateTime @default(now())
+
+  @@index([enquiryId, createdAt])
+}
