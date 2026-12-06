@@ -1,0 +1,8 @@
+/* Global stylesheet: Tailwind (layout utilities) + self-hosted fonts + the OrderGate design system. */
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+@import "../styles/og.css";   /* tokens + components taken from the Figma mockups */
+@import "../styles/app.css";  /* real-app shell + small additions (not in the mockups) */

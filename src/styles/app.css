@@ -1,0 +1,76 @@
+/* =============================================================================
+   Real-app additions. The mockups were fixed 1440x900 frames; the running app needs a
+   full-height shell, responsive collapse and a few extra pieces (login, toasts, drawers).
+   Everything still uses the og- tokens so the look stays identical to Figma.
+   ========================================================================== */
+:root { --f: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+body { background: var(--c-page); min-height: 100dvh; }
+
+/* ---- shell ---- */
+.app-shell { display: flex; min-height: 100dvh; }
+.app-shell .og-sidebar { position: sticky; top: 0; height: 100dvh; }
+.app-shell .og-main { min-height: 100dvh; }
+.app-shell .og-topbar { position: sticky; top: 0; }
+.app-page { padding: 24px; max-width: 1400px; width: 100%; margin: 0 auto; }
+.og-nav-item { transition: background-color .12s ease, color .12s ease; }
+.og-nav-item:active, .og-btn:active { transform: translateY(1px); }
+.og-btn { transition: background-color .12s ease, box-shadow .12s ease, transform .08s ease; }
+.og-nav-group + .og-nav-item { margin-top: 0; }
+.og-sidebar svg { display: inline-block; }
+
+/* two-column page layouts that collapse under 900px */
+.grid-2-1 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.grid-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+@media (max-width: 1000px) {
+  .grid-2-1, .grid-3, .grid-4 { grid-template-columns: minmax(0, 1fr); }
+  .app-shell .og-sidebar { display: none; }
+  .app-page { padding: 16px; }
+}
+
+/* ---- line cards (production lines screen) ---- */
+.line-card { overflow: hidden; display: block; text-decoration: none; color: inherit;
+  transition: box-shadow .18s ease, transform .18s ease; }
+.line-card:hover { box-shadow: var(--sh-2); transform: translateY(-2px); }
+.line-card-photo { height: 92px; background-size: cover; background-position: center; position: relative; }
+.line-card-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,11,14,0) 40%, rgba(10,11,14,.35)); }
+.line-card-body { padding: 14px 16px; display: grid; gap: 10px; }
+
+/* ---- filled meter + text-in-a-row helpers ---- */
+.meter-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.meter-row .og-meter { grid-column: 1 / -1; }
+
+/* ---- modal that works in a real page (the mockups used absolute positioning) ---- */
+.modal-backdrop { position: fixed; inset: 0; z-index: 80; background: rgba(17,18,24,.38); backdrop-filter: blur(1.5px);
+  display: grid; place-items: center; padding: 24px; animation: fade-in .16s ease; }
+.modal-panel { width: 100%; max-width: 560px; max-height: calc(100dvh - 48px); overflow: auto;
+  background: var(--c-surface); border-radius: var(--r-lg); box-shadow: var(--sh-2); animation: pop-in .18s cubic-bezier(.2,.8,.2,1); }
+.drawer-panel { position: fixed; top: 0; right: 0; bottom: 0; width: min(520px, 100vw); z-index: 81; display: flex; flex-direction: column;
+  background: var(--c-surface); border-left: 1px solid var(--c-line); box-shadow: var(--sh-2); animation: slide-in .22s cubic-bezier(.2,.8,.2,1); }
+@keyframes fade-in { from { opacity: 0 } to { opacity: 1 } }
+@keyframes pop-in { from { opacity: 0; transform: translateY(6px) scale(.98) } to { opacity: 1; transform: none } }
+@keyframes slide-in { from { transform: translateX(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+
+/* ---- toasts ---- */
+.toast-host { position: fixed; right: 24px; bottom: 24px; z-index: 100; display: grid; gap: 8px; justify-items: end; }
+.toast-host .og-toast { animation: pop-in .2s ease; }
+
+/* ---- login ---- */
+.login { display: grid; grid-template-columns: minmax(380px, 460px) 1fr; min-height: 100dvh; background: var(--c-surface); }
+.login-form-side { padding: 40px 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; }
+.login-stage { position: relative; overflow: hidden; background: #0d0e12; perspective: 1200px; }
+.login-stage img { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; }
+.login-stage-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,11,14,.05) 30%, rgba(10,11,14,.82)); }
+.login-stage-copy { position: absolute; left: 40px; right: 40px; bottom: 36px; color: #fff; display: grid; gap: 8px; max-width: 520px; }
+.role-chip { text-align: left; padding: 9px 12px; border: 1px solid var(--c-line); border-radius: var(--r-sm); background: var(--c-surface);
+  cursor: pointer; display: grid; gap: 1px; transition: border-color .12s, background-color .12s; font-family: inherit; }
+.role-chip:hover { border-color: var(--c-accent-line); background: var(--c-accent-soft); }
+@media (max-width: 900px) {
+  .login { grid-template-columns: 1fr; }
+  .login-stage { display: none; }
+  .login-form-side { padding: 24px 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

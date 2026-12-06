@@ -21,8 +21,10 @@ export function toISODay(d: Date): string {
 /** Today as a UTC-midnight Date. The optional override lets tests inject a fixed "today". */
 export function today(override?: string): Date {
   if (override) return parseDay(override)!;
-  const n = new Date();
-  return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()));
+  // The factory is in Bangladesh, so "today" is the Asia/Dhaka calendar day regardless of
+  // the server's own time zone. en-CA formats as YYYY-MM-DD.
+  const iso = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Dhaka" });
+  return parseDay(iso)!;
 }
 
 export function addDays(d: Date, n: number): Date {
