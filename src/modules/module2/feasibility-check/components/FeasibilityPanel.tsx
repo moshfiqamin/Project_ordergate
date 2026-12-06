@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { CheckCircle, XCircle, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import { prisma } from "@/lib/prisma";
-import { fmtDay, toISODay } from "@/lib/dates";
+import { fmtDay } from "@/lib/dates";
 import { roleCan, type SessionUser } from "@/lib/rbac";
 import { runFeasibility } from "../service";
 import FeasibilityActions from "./FeasibilityActions";
@@ -100,4 +100,3 @@ export default async function FeasibilityPanel({ enquiryId, user }: { enquiryId:
     </div>
   );
 }
-void toISODay;

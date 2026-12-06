@@ -22,7 +22,7 @@ import { newOperationSchema, newVersionSchema, operationMetaSchema } from "./sch
 const refresh = (id?: string) => { revalidatePath("/operations"); if (id) revalidatePath(`/operations?op=${id}`); };
 
 /** Friendly message for the two unique fields (code, name). */
-function uniqueMessage(e: unknown): ActionResult | null {
+function uniqueMessage(e: unknown): { ok: false; error: string; fieldErrors?: Record<string, string> } | null {
   if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") {
     const target = String((e.meta as { target?: string[] })?.target ?? "");
     const field = target.includes("name") ? "name" : "code";
