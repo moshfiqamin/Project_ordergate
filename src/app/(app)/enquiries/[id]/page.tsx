@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PencilSimple } from "@phosphor-icons/react/dist/ssr";
 import { requireUser, roleCan } from "@/lib/rbac";
-import { fmtDay, diffDays, parseDay, today } from "@/lib/dates";
+import { fmtDay, fmtDayDhaka, diffDays, parseDay, today } from "@/lib/dates";
 import { PageHeader } from "@/modules/common/components/Field";
 import EnquiryTabs from "@/modules/module1/enquiries/components/EnquiryTabs";
 import { getEnquiry } from "@/modules/module1/enquiries/queries";
@@ -24,7 +24,7 @@ export default async function EnquiryOverview({ params }: { params: Promise<{ id
     <div className="og-stack-16">
       <PageHeader
         title={e.reference}
-        sub={`${e.buyerName} · ${e.style.name} · opened ${fmtDay(e.createdAt)} by ${e.createdByName}`}
+        sub={`${e.buyerName} · ${e.style.name} · opened ${fmtDayDhaka(e.createdAt)} by ${e.createdByName}`}
         actions={<><span className={`og-badge ${STATUS_BADGE[e.status]}`}>{e.status.toLowerCase()}</span>{editable && <Link href={`/enquiries/${e.id}/edit`} className="og-btn og-btn--secondary"><PencilSimple /> Edit</Link>}</>}
       />
       <EnquiryTabs id={e.id} active="overview" />

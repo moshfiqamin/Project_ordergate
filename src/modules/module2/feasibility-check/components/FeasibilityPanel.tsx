@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { CheckCircle, XCircle, WarningCircle } from "@phosphor-icons/react/dist/ssr";
 import { prisma } from "@/lib/prisma";
-import { fmtDay } from "@/lib/dates";
+import { fmtDay, fmtDayDhaka } from "@/lib/dates";
 import { roleCan, type SessionUser } from "@/lib/rbac";
 import { runFeasibility } from "../service";
 import FeasibilityActions from "./FeasibilityActions";
@@ -49,7 +49,7 @@ export default async function FeasibilityPanel({ enquiryId, user }: { enquiryId:
       <FeasibilityActions enquiryId={enquiryId} feasible={result.feasible} canAllocate={roleCan(user.role, "capacity.allocate")} hasHold={hasHold} hasCommit={hasCommit} />
       {(hasHold || hasCommit) && (
         <div className="og-strip og-strip--info"><div className="og-strip-body">
-          {hasCommit ? <>This enquiry has <strong>committed</strong> capacity ({reservation.filter((x) => x.status === "COMMITTED").reduce((s, x) => s + x.minutes, 0).toLocaleString()} min).</> : <>A tentative <strong>hold</strong> of {reservation.reduce((s, x) => s + x.minutes, 0).toLocaleString()} min is in place{heldUntil ? `, expiring ${fmtDay(heldUntil)}` : ""}.</>}
+          {hasCommit ? <>This enquiry has <strong>committed</strong> capacity ({reservation.filter((x) => x.status === "COMMITTED").reduce((s, x) => s + x.minutes, 0).toLocaleString()} min).</> : <>A tentative <strong>hold</strong> of {reservation.reduce((s, x) => s + x.minutes, 0).toLocaleString()} min is in place{heldUntil ? `, expiring ${fmtDayDhaka(heldUntil)}` : ""}.</>}
           {" "}The numbers below ignore this enquiry&apos;s own reservation so you see the true free capacity.</div></div>
       )}
 

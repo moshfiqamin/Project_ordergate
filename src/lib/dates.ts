@@ -55,6 +55,10 @@ export function weekStartSat(d: Date): Date {
 export const fmtDay = (d: Date | string) =>
   new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" });
 
+/** Timestamps (created/expires) shown in the factory's own time zone, not UTC. */
+export const fmtDayDhaka = (d: Date | string) =>
+  new Date(d).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Dhaka" });
+
 export const fmtShort = (d: Date | string) =>
   new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
 

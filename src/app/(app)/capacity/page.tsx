@@ -1,7 +1,7 @@
 // MODULE 2 / FEATURE 3 - free capacity per line per week (available - committed - held).
 import Link from "next/link";
 import { requireUser, roleCan } from "@/lib/rbac";
-import { addDays, fmtDay, fmtShort, today, weekStartSat, toISODay, parseDay } from "@/lib/dates";
+import { addDays, fmtDay, fmtDayDhaka, fmtShort, today, weekStartSat, toISODay, parseDay } from "@/lib/dates";
 import { PageHeader } from "@/modules/common/components/Field";
 import { getFreeCapacity, listReservations } from "@/modules/module2/capacity-netting/queries";
 import ReleaseButton from "@/modules/module2/capacity-netting/components/ReleaseButton";
@@ -50,7 +50,7 @@ export default async function CapacityPage({ searchParams }: { searchParams: Pro
             {reservations.map((r) => (
               <tr key={r.enquiryId}><td><Link className="og-mono og-strong" href={`/enquiries/${r.enquiryId}/feasibility`}>{r.reference}</Link><div className="og-cap og-faint">{r.buyerName}</div></td>
                 <td><span className={`og-badge ${r.status === "COMMITTED" ? "og-badge--good" : r.expired ? "og-badge--crit" : "og-badge--warn"}`}>{r.status === "HELD" && r.expired ? "hold expired" : r.status.toLowerCase()}</span></td>
-                <td>{r.lines.join(", ")}</td><td>{fmtShort(r.from)} to {fmtDay(r.to)}</td><td className="num">{r.minutes.toLocaleString()}</td><td>{r.expiresAt ? fmtDay(r.expiresAt) : "n/a"}</td>
+                <td>{r.lines.join(", ")}</td><td>{fmtShort(r.from)} to {fmtDay(r.to)}</td><td className="num">{r.minutes.toLocaleString()}</td><td>{r.expiresAt ? fmtDayDhaka(r.expiresAt) : "n/a"}</td>
                 <td className="og-right">{canAllocate && <ReleaseButton enquiryId={r.enquiryId} />}</td></tr>
             ))}
             {reservations.length === 0 && <tr><td colSpan={7} className="og-small og-muted" style={{ padding: 20 }}>No capacity is reserved.</td></tr>}
