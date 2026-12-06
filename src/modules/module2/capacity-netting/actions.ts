@@ -33,7 +33,7 @@ export async function reserveCapacityAction(enquiryId: string, mode: "HELD" | "C
       const to = parseDay(pre.result.sewEnd ?? pre.enquiry.shipmentDate)!;
       const keys: string[] = [];
       for (const l of pre.eligibleLines) for (let ws = weekStartSat(from); ws <= to; ws = addDays(ws, 7)) keys.push(`${l.id}|${toISODay(ws)}`);
-      for (const k of keys.sort()) await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${k}))`;
+      for (const k of keys.sort()) await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${k}))`;
 
       // ---- 2. re-run on fresh data now that we hold the locks ----
       const fresh = await runFeasibility(tx, enquiryId);
