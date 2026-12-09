@@ -39,7 +39,7 @@ export default function ConsumptionForm({ enquiryId, quantity, defaults, basis, 
     setServerErr({});
     start(async () => {
       const res = await saveConsumptionAction({ ...v, enquiryId });
-      if (res.ok) { toast("good", "Consumption basis saved"); router.refresh(); }
+      if (res.ok) { toast("good", "Completed", "Consumption basis saved"); router.push(`/enquiries/${enquiryId}`); router.refresh(); }
       else { setServerErr(res.fieldErrors ?? {}); toast("crit", "Not saved", res.error); }
     });
   });
@@ -52,7 +52,7 @@ export default function ConsumptionForm({ enquiryId, quantity, defaults, basis, 
       <div className="og-stack-16">
         <div className="og-card">
           <div className="og-card-head"><h2 className="og-h3">Fabric consumption</h2></div>
-          <fieldset disabled={dis} style={{ border: 0, padding: 0, margin: 0 }} className="og-card-body og-form-stack">
+          <fieldset disabled={dis} style={{ border: 0, margin: 0, minWidth: 0 }} className="og-card-body og-form-stack">
             <Field label="Fabric" required error={e("fabricName")}><input className="og-input" {...register("fabricName")} placeholder="220 GSM cotton pique" /></Field>
             <div className="og-form-row">
               <Field label="Consumption basis" required><select className="og-select" {...register("fabricUnit")}><option value="PER_PIECE">Per piece</option><option value="PER_DOZEN">Per dozen</option></select></Field>

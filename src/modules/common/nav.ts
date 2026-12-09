@@ -8,14 +8,14 @@ export type NavGroup = { title: string; items: NavEntry[] };
 export const NAV: NavGroup[] = [
   { title: "Overview", items: [{ href: "/", label: "Dashboard", icon: "House", module: "common" }] },
   {
-    title: "Module 1 · Enquiry and style",
+    title: "Enquiry and style",
     items: [
       { href: "/enquiries", label: "Enquiries", icon: "Envelope", module: "m1" },
       { href: "/operations", label: "Operation library", icon: "Gear", module: "m1" },
     ],
   },
   {
-    title: "Module 2 · Capacity",
+    title: "Capacity",
     items: [
       { href: "/lines", label: "Production lines", icon: "Factory", module: "m2" },
       { href: "/calendar", label: "Capacity calendar", icon: "CalendarBlank", module: "m2" },
@@ -24,7 +24,7 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
-    title: "Module 3 · Costing",
+    title: "Costing",
     items: [{ href: "/rate-cards", label: "Cost rate cards", icon: "Receipt", roles: ["MERCHANDISER", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"], module: "m3" }],
   },
   {

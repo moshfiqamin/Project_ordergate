@@ -1,7 +1,6 @@
 // Login screen. Public route (see middleware.ts). Redirects away if already signed in.
 import { redirect } from "next/navigation";
 import { auth } from "@/lib/auth";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "@/lib/demo-accounts";
 import LoginForm from "@/modules/common/components/LoginForm";
 import LoginStage from "@/modules/common/components/LoginStage";
 
@@ -23,9 +22,8 @@ export default async function LoginPage() {
             <h1 className="og-page-title" style={{ fontSize: 28, lineHeight: "34px" }}>Sign in</h1>
             <p className="og-page-sub">Accept, decline or counter a buyer enquiry with the numbers in front of you.</p>
           </div>
-          <LoginForm demo={DEMO_ACCOUNTS.map(({ email, name, label }) => ({ email, name, label }))} demoPassword={DEMO_PASSWORD} />
+          <LoginForm />
         </div>
-        <p className="og-cap og-faint">CSE471 Group 03 · Modules 1 and 2</p>
       </section>
       <LoginStage />
     </main>

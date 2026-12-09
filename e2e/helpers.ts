@@ -1,12 +1,15 @@
 import { expect, type Page } from "@playwright/test";
 import { prisma } from "../src/lib/prisma";
+import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "../src/lib/demo-accounts";
 
 export type DemoRole = "Merchandiser" | "Industrial Engineer" | "Production Planner" | "Commercial Manager" | "Administrator";
 
-/** Sign in with the demo chip for a role (the chip fills in that role's demo credentials). */
+/** Sign in by typing the demo email and password for a role (the sign-in page no longer lists accounts). */
 export async function login(page: Page, role: DemoRole) {
   await page.goto("/login");
-  await page.getByRole("button", { name: new RegExp(`^${role}`) }).click();
+  const acct = DEMO_ACCOUNTS.find((a) => a.label === role)!;
+  await page.getByLabel("Work email").fill(acct.email);
+  await page.getByLabel("Password").fill(DEMO_PASSWORD);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByText("Signed in as")).toBeVisible({ timeout: 45_000 });
 }

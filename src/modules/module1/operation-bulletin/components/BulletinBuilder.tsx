@@ -60,7 +60,7 @@ export default function BulletinBuilder({ enquiryId, quantity, styleCategory, li
         enquiryId, repriceAll: reprice,
         lines: lines.map((l) => l.kind === "existing" ? { kind: "existing", id: l.id } : l.kind === "library" ? { kind: "library", operationId: l.operationId } : { kind: "custom", name: l.name, machineType: l.machineType, category: l.category, smv: l.smv }),
       });
-      if (res.ok) { toast("good", "Bulletin saved", `${res.data.totalSmv.toFixed(2)} SMV · ${res.data.totalMinutes.toLocaleString()} minutes`); router.refresh(); }
+      if (res.ok) { toast("good", "Bulletin saved", `${res.data.totalSmv.toFixed(2)} SMV · ${res.data.totalMinutes.toLocaleString()} minutes`); router.push(`/enquiries/${enquiryId}`); router.refresh(); }
       else toast("crit", "Bulletin not saved", res.error);
     });
   }
