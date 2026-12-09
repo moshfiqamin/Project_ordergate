@@ -66,15 +66,15 @@ model AuditLog {
 
 /// Factory-wide settings (single row, id = 1). Lead times drive the backward schedule.
 model FactorySettings {
-  id                 Int      @id @default(1)
-  weeklyOffDays      Int[] // 0=Sun .. 5=Fri .. 6=Sat. Bangladesh default: [5] (Friday)
-  bookingDays        Int      @default(2) // shipment booking before ship date
-  packingDays        Int      @default(2)
-  finishingDays      Int      @default(3)
-  cuttingDays        Int      @default(2)
-  fabricBufferDays   Int      @default(3) // safety buffer between fabric in-house and cutting
-  holdValidityDays   Int      @default(7) // default life of a capacity hold
-  updatedAt          DateTime @updatedAt
+  id               Int      @id @default(1)
+  weeklyOffDays    Int[] // 0=Sun .. 5=Fri .. 6=Sat. Bangladesh default: [5] (Friday)
+  bookingDays      Int      @default(2) // shipment booking before ship date
+  packingDays      Int      @default(2)
+  finishingDays    Int      @default(3)
+  cuttingDays      Int      @default(2)
+  fabricBufferDays Int      @default(3) // safety buffer between fabric in-house and cutting
+  holdValidityDays Int      @default(7) // default life of a capacity hold
+  updatedAt        DateTime @updatedAt
 }
 
 // ---------------------------------------------------------------------------
@@ -104,26 +104,27 @@ enum EnquiryStatus {
 
 /// Module 1 / Feature 1: buyer enquiry.
 model Enquiry {
-  id                 String        @id @default(cuid())
-  reference          String        @unique // unique within the factory, e.g. ENQ-2027-0041
-  buyerName          String
-  styleId            String
-  style              Style         @relation(fields: [styleId], references: [id])
-  quantity           Int // total ordered pieces
-  targetPricePerPc   Decimal       @db.Decimal(10, 4)
-  currency           String        @default("USD")
-  shipmentDate       DateTime      @db.Date
-  status             EnquiryStatus @default(OPEN)
-  createdById        String
-  createdBy          User          @relation(fields: [createdById], references: [id])
-  createdAt          DateTime      @default(now())
-  updatedAt          DateTime      @updatedAt
+  id               String        @id @default(cuid())
+  reference        String        @unique // unique within the factory, e.g. ENQ-2027-0041
+  buyerName        String
+  styleId          String
+  style            Style         @relation(fields: [styleId], references: [id])
+  quantity         Int // total ordered pieces
+  targetPricePerPc Decimal       @db.Decimal(10, 4)
+  currency         String        @default("USD")
+  shipmentDate     DateTime      @db.Date
+  status           EnquiryStatus @default(OPEN)
+  createdById      String
+  createdBy        User          @relation(fields: [createdById], references: [id])
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  breakdown    EnquiryBreakdown[]
-  bulletin     Bulletin?
-  consumption  ConsumptionBasis?
-  allocations  CapacityAllocation[]
-  feasibility  FeasibilityRun[]
+  breakdown   EnquiryBreakdown[]
+  bulletin    Bulletin?
+  consumption ConsumptionBasis?
+  allocations CapacityAllocation[]
+  feasibility FeasibilityRun[]
+  priceFloors PriceFloorCalc[]
 
   @@index([status])
   @@index([shipmentDate])
@@ -160,8 +161,8 @@ model Operation {
   active          Boolean           @default(true) // false = hidden from NEW bulletins only
   createdAt       DateTime          @default(now())
 
-  versions         OperationSmvVersion[]
-  bulletinOps      BulletinOperation[]
+  versions    OperationSmvVersion[]
+  bulletinOps BulletinOperation[]
 }
 
 /// Append-only SMV history. An SMV is never overwritten: new value = new row.
@@ -202,20 +203,20 @@ model Bulletin {
 
 /// A line of the bulletin. SMV is SNAPSHOTTED so a past estimate stays reproducible.
 model BulletinOperation {
-  id            String               @id @default(cuid())
-  bulletinId    String
-  bulletin      Bulletin             @relation(fields: [bulletinId], references: [id], onDelete: Cascade)
-  sequence      Int
-  operationId   String? // null for a style-specific (custom) operation
-  operation     Operation?           @relation(fields: [operationId], references: [id])
-  smvVersionId  String? // the exact SMV version used
-  smvVersion    OperationSmvVersion? @relation(fields: [smvVersionId], references: [id])
-  code          String
-  name          String
-  machineType   String
-  category      OperationCategory
-  smv           Decimal              @db.Decimal(8, 4)
-  isCustom      Boolean              @default(false)
+  id           String               @id @default(cuid())
+  bulletinId   String
+  bulletin     Bulletin             @relation(fields: [bulletinId], references: [id], onDelete: Cascade)
+  sequence     Int
+  operationId  String? // null for a style-specific (custom) operation
+  operation    Operation?           @relation(fields: [operationId], references: [id])
+  smvVersionId String? // the exact SMV version used
+  smvVersion   OperationSmvVersion? @relation(fields: [smvVersionId], references: [id])
+  code         String
+  name         String
+  machineType  String
+  category     OperationCategory
+  smv          Decimal              @db.Decimal(8, 4)
+  isCustom     Boolean              @default(false)
 
   @@unique([bulletinId, sequence])
 }
@@ -239,6 +240,10 @@ model ConsumptionBasis {
   fabricPerPiece      Decimal              @db.Decimal(10, 4)
   totalFabricRequired Decimal              @db.Decimal(14, 2)
   latestFabricInhouse DateTime             @db.Date
+  // MODULE 3 inputs: fabric price per unit (metre/kg). Null until the merchandiser enters it;
+  // the price-floor calculation refuses to run on a missing price (never treated as zero).
+  fabricUnitPrice     Decimal?             @db.Decimal(12, 4)
+  fabricPriceCurrency String               @default("BDT") // BDT | USD
   updatedAt           DateTime             @updatedAt
 
   trims TrimItem[]
@@ -252,6 +257,8 @@ model TrimItem {
   unit          String // pcs, m, cone ...
   perPiece      Decimal          @db.Decimal(10, 4)
   totalRequired Decimal          @db.Decimal(14, 2) // perPiece * qty * (1 + wastage)
+  unitPrice     Decimal?         @db.Decimal(12, 4) // MODULE 3: price per unit; null = not priced yet
+  priceCurrency String           @default("BDT") // BDT | USD
 }
 
 // ---------------------------------------------------------------------------
@@ -301,18 +308,18 @@ enum ExceptionType {
 
 /// Module 2 / Feature 2: dated exception to the weekly calendar.
 model CalendarException {
-  id           String         @id @default(cuid())
-  type         ExceptionType
-  startDate    DateTime       @db.Date
-  endDate      DateTime       @db.Date
-  lineId       String? // null = whole factory
-  line         ProductionLine? @relation(fields: [lineId], references: [id])
-  extraHours   Decimal?       @db.Decimal(4, 2) // OVERTIME only
-  reason       String
+  id            String          @id @default(cuid())
+  type          ExceptionType
+  startDate     DateTime        @db.Date
+  endDate       DateTime        @db.Date
+  lineId        String? // null = whole factory
+  line          ProductionLine? @relation(fields: [lineId], references: [id])
+  extraHours    Decimal?        @db.Decimal(4, 2) // OVERTIME only
+  reason        String
   createdByName String
-  createdAt    DateTime       @default(now())
-  revokedAt    DateTime? // soft delete so history is kept
-  revokedBy    String?
+  createdAt     DateTime        @default(now())
+  revokedAt     DateTime? // soft delete so history is kept
+  revokedBy     String?
 
   @@index([startDate, endDate])
 }
@@ -327,18 +334,18 @@ enum AllocationStatus {
 /// One row per (enquiry, line, week). Commit/hold runs inside a transaction that takes a
 /// per-line-week advisory lock, so two users can never commit the same free minutes.
 model CapacityAllocation {
-  id          String           @id @default(cuid())
-  enquiryId   String
-  enquiry     Enquiry          @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
-  lineId      String
-  line        ProductionLine   @relation(fields: [lineId], references: [id])
-  weekStart   DateTime         @db.Date // Saturday that starts the factory week
-  minutes     Int
-  status      AllocationStatus
-  expiresAt   DateTime? // only for HELD
+  id            String           @id @default(cuid())
+  enquiryId     String
+  enquiry       Enquiry          @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  lineId        String
+  line          ProductionLine   @relation(fields: [lineId], references: [id])
+  weekStart     DateTime         @db.Date // Saturday that starts the factory week
+  minutes       Int
+  status        AllocationStatus
+  expiresAt     DateTime? // only for HELD
   createdByName String
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
 
   @@unique([enquiryId, lineId, weekStart])
   @@index([lineId, weekStart])
@@ -346,11 +353,11 @@ model CapacityAllocation {
 
 /// Module 2 / Feature 4: stored result of each backward-schedule run (for traceability).
 model FeasibilityRun {
-  id               String   @id @default(cuid())
+  id               String    @id @default(cuid())
   enquiryId        String
-  enquiry          Enquiry  @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
-  runOn            DateTime @db.Date // the "today" used
-  shipmentDate     DateTime @db.Date
+  enquiry          Enquiry   @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  runOn            DateTime  @db.Date // the "today" used
+  shipmentDate     DateTime  @db.Date
   feasible         Boolean
   constraint       String // NONE | CAPACITY | FABRIC_LEAD_TIME | SHIP_DATE_TOO_SOON | NO_BULLETIN | NO_LINES
   latestStartDate  DateTime? @db.Date
@@ -358,7 +365,83 @@ model FeasibilityRun {
   availableMinutes Int
   detail           Json
   createdByName    String
-  createdAt        DateTime @default(now())
+  createdAt        DateTime  @default(now())
+
+  @@index([enquiryId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// MODULE 3 - COSTING, VERDICT AND QUOTATION (features 1 and 2)
+// ---------------------------------------------------------------------------
+
+/// Module 3 / Feature 1: a versioned cost rate card. APPEND-ONLY: a change is a new card with a
+/// later effectiveFrom, never an edit, so a past quotation can be re-examined against the rates
+/// that applied then. The card in force on day D is the one with the latest effectiveFrom <= D.
+/// commissionPct and minMarginPct are both percentages of the selling (FOB) price.
+model CostRateCard {
+  id                 String   @id @default(cuid())
+  effectiveFrom      DateTime @unique @db.Date
+  costMinuteRate     Decimal  @db.Decimal(10, 4) // BDT per standard minute (making cost = SMV x this)
+  overheadRatePerMin Decimal  @db.Decimal(10, 4) // BDT per standard minute (factory overhead)
+  commissionPct      Decimal  @db.Decimal(5, 2) // % of FOB price paid as buying commission
+  freightPerPc       Decimal  @db.Decimal(10, 4) // freight per piece, in freightCurrency
+  freightCurrency    String   @default("BDT") // BDT | USD
+  minMarginPct       Decimal  @db.Decimal(5, 2) // minimum acceptable margin, % of FOB price
+  note               String?
+  createdById        String
+  createdByName      String
+  createdAt          DateTime @default(now())
+
+  calcs PriceFloorCalc[]
+}
+
+/// Module 3 / Feature 2: every USD to BDT rate we ever used or fetched. A calculation points at the
+/// exact row it used. source = OPEN_ER_API (live), SEED (demo fallback).
+model FxRate {
+  id              String   @id @default(cuid())
+  quote           String   @default("BDT") // 1 USD = rate BDT
+  rate            Decimal  @db.Decimal(14, 6)
+  source          String
+  sourceUpdatedAt DateTime // the provider's own "last updated" time (drives staleness)
+  fetchedAt       DateTime @default(now())
+
+  calcs PriceFloorCalc[]
+
+  @@unique([quote, source, sourceUpdatedAt]) // two simultaneous fetches cannot create duplicates
+}
+
+enum PriceStatus {
+  ABOVE_FLOOR // target >= floor: meets margin policy
+  BELOW_FLOOR // target < floor but still profitable: margin under policy
+  LOSS_MAKING // target below cost
+}
+
+/// Module 3 / Feature 2: one stored price-floor calculation. Immutable snapshot: it carries every
+/// input and the rate card + FX row used, so it can be re-examined later.
+model PriceFloorCalc {
+  id                String       @id @default(cuid())
+  enquiryId         String
+  enquiry           Enquiry      @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  rateCardId        String
+  rateCard          CostRateCard @relation(fields: [rateCardId], references: [id])
+  fxRateId          String
+  fxRate            FxRate       @relation(fields: [fxRateId], references: [id])
+  fxStale           Boolean // true when the rate used is stale (fetch failed or provider data old)
+  fxRateValue       Decimal      @db.Decimal(14, 6) // copy of the rate used, for easy reading
+  asOfDate          DateTime     @db.Date // the day used to pick the rate card
+  quantity          Int
+  smv               Decimal      @db.Decimal(10, 4)
+  inputs            Json // snapshot of every input (prices, consumption, rates)
+  lines             Json // each cost line in BDT and USD
+  inputsHash        String // detects "inputs changed since this calculation"
+  floorBdt          Decimal      @db.Decimal(14, 4)
+  floorUsd          Decimal      @db.Decimal(10, 4) // rounded UP so the floor is never below cost
+  targetUsd         Decimal      @db.Decimal(10, 4)
+  marginAtTargetPct Decimal      @db.Decimal(8, 2)
+  status            PriceStatus
+  calcVersion       Int          @default(1) // version of the formula
+  createdByName     String
+  createdAt         DateTime     @default(now())
 
   @@index([enquiryId, createdAt])
 }
