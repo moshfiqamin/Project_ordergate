@@ -3,6 +3,8 @@
 Order feasibility and price-floor decision system for RMG factories.
 Covers Module 1 (Enquiry and Style Engineering), Module 2 (Capacity Calendar and Delivery Feasibility), the first two features of Module 3 (cost rate cards, price floor with live USD/BDT conversion), login/logout, admin roles and the audit trail.
 
+New here? Read **[DOCUMENTATION.md](DOCUMENTATION.md)**: accounts, roles, commands, demo script and a map of every file.
+
 Stack: Next.js 15 App Router, React 19, TypeScript, Tailwind v4, Prisma + PostgreSQL, Zod, Auth.js, motion.
 
 ## Run
