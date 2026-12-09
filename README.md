@@ -1,7 +1,7 @@
 # OrderGate (Modules 1 and 2)
 
 Order feasibility and price-floor decision system for RMG factories.
-Covers Module 1 (Enquiry and Style Engineering), Module 2 (Capacity Calendar and Delivery Feasibility), login/logout, admin roles and the audit trail.
+Covers Module 1 (Enquiry and Style Engineering), Module 2 (Capacity Calendar and Delivery Feasibility), the first two features of Module 3 (cost rate cards, price floor with live USD/BDT conversion), login/logout, admin roles and the audit trail.
 
 Stack: Next.js 15 App Router, React 19, TypeScript, Tailwind v4, Prisma + PostgreSQL, Zod, Auth.js, motion.
 
@@ -32,6 +32,7 @@ Five roles (Merchandiser, Industrial Engineer, Production Planner, Commercial Ma
 
 - `src/modules/module1/*`: enquiries, operation-library, operation-bulletin, consumption-basis
 - `src/modules/module2/*`: production-lines, capacity-calendar, capacity-netting, feasibility-check
+- `src/modules/module3/*`: cost-rate-cards (versioned, commercial manager only), price-floor (cost build-up, live FX from open.er-api.com, stale fallback)
 - `src/modules/common/*`: auth actions, admin users, shared components
 - `src/lib/*`: auth, rbac, audit, prisma, dates, errors
 - `prisma/`: schema, migrations, seed
@@ -41,6 +42,7 @@ Each feature folder holds `schema.ts` (Zod), `queries.ts` (reads), `actions.ts` 
 ## Tests
 
 ```bash
-npm test               # Vitest unit tests (pure maths, netting)
+npm test               # Vitest: pure maths + exchange-rate chooser against the database
+npm run test:e2e       # Playwright in Google Chrome (re-seeds the database first)
 npx tsc --noEmit
 ```
