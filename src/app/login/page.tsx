@@ -17,7 +17,7 @@ export default async function LoginPage() {
           </div>
           <span className="og-brand-name" style={{ fontSize: 17 }}>OrderGate</span>
         </div>
-        <div className="og-stack-20">
+        <div className="og-stack-20" style={{ margin: "auto 0" }}>
           <div className="og-stack-6">
             <h1 className="og-page-title" style={{ fontSize: 28, lineHeight: "34px" }}>Sign in</h1>
             <p className="og-page-sub">Accept, decline or counter a buyer enquiry with the numbers in front of you.</p>

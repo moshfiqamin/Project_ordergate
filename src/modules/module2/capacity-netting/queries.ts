@@ -27,9 +27,12 @@ export async function getAllocatedMap(db: Db, opts: { excludeEnquiryId?: string 
 }
 
 export async function getFreeCapacity(from: Date, to: Date) {
-  const plan = await loadPlanningContext();
   const now = new Date();
-  const allocs = await prisma.capacityAllocation.findMany({ where: { weekStart: { gte: weekStartSat(from), lte: to }, status: { in: ["COMMITTED", "HELD"] } } });
+  // planning context and allocations do not depend on each other: fetch them in parallel
+  const [plan, allocs] = await Promise.all([
+    loadPlanningContext(),
+    prisma.capacityAllocation.findMany({ where: { weekStart: { gte: weekStartSat(from), lte: to }, status: { in: ["COMMITTED", "HELD"] } } }),
+  ]);
   const weeks: string[] = [];
   for (let ws = weekStartSat(from); ws <= to; ws = addDays(ws, 7)) weeks.push(toISODay(ws));
   const rows = plan.lines.filter((l) => l.active).flatMap((line) =>

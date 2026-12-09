@@ -4,6 +4,7 @@
 // visitors for convenience; every Server Action and page calls requireUser/can() so
 // access is enforced on the server, not only hidden in the interface.
 // =============================================================================
+import { cache } from "react";
 import type { Role } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
@@ -43,14 +44,14 @@ export type SessionUser = { id: string; name: string; email: string; role: Role 
  * Returns the signed-in user, RE-LOADED from the database. A JWT stays valid until it
  * expires, so we re-check `active` here: a deactivated user loses access immediately.
  */
-export async function requireUser(): Promise<SessionUser> {
+export const requireUser = cache(async (): Promise<SessionUser> => {
   const session = await auth();
   const id = session?.user?.id;
   if (!id) throw new AppError("Please sign in.", "UNAUTHENTICATED");
   const u = await prisma.user.findUnique({ where: { id } });
   if (!u || !u.active) throw new AppError("This account is no longer active.", "UNAUTHENTICATED");
   return { id: u.id, name: u.name, email: u.email, role: u.role };
-}
+});
 
 /** requireUser + permission check. Throws FORBIDDEN when the role is not allowed. */
 export async function requirePermission(permission: Permission): Promise<SessionUser> {

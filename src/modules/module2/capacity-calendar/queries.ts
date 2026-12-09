@@ -50,10 +50,13 @@ export async function getCalendarMonth(m: string) {
     lineTotals[i].minutes = rows.reduce((s, r) => s + r.minutes, 0);
   });
 
-  const exceptions = await prisma.calendarException.findMany({
-    where: { revokedAt: null, startDate: { lte: last }, endDate: { gte: first } }, include: { line: true }, orderBy: { startDate: "asc" },
-  });
-  const upcoming = await prisma.calendarException.findFirst({ where: { revokedAt: null, endDate: { gte: new Date() } }, orderBy: { startDate: "asc" } });
+  // the two reads are independent, so run them together
+  const [exceptions, upcoming] = await Promise.all([
+    prisma.calendarException.findMany({
+      where: { revokedAt: null, startDate: { lte: last }, endDate: { gte: first } }, include: { line: true }, orderBy: { startDate: "asc" },
+    }),
+    prisma.calendarException.findFirst({ where: { revokedAt: null, endDate: { gte: new Date() } }, orderBy: { startDate: "asc" } }),
+  ]);
 
   const monthDays = days.filter((d) => d.inMonth);
   return {
