@@ -37,6 +37,7 @@ test("industrial engineer: issues a new SMV version and saves the bulletin; othe
   await page.getByRole("button", { name: "Add", exact: true }).first().click();
   await page.getByRole("button", { name: "Save bulletin" }).click();
   await expect(page.getByText("Bulletin saved")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/enquiries/${id}$`)); // saving returns to the enquiry page
   await logout(page);
 
   await login(page, "Merchandiser");
@@ -73,4 +74,22 @@ test("admin: creates a user who can sign in; audit trail lists the changes", asy
   await expect(page.getByText("User created")).toBeVisible();
   await page.goto("/admin/audit");
   await expect(page.getByText("user.create").first()).toBeVisible();
+});
+
+test("merchandiser: saving the consumption basis says Completed and returns to the enquiry", async ({ page }) => {
+  const id = await enquiryId("ENQ-2027-0041");
+  await login(page, "Merchandiser");
+  await page.goto(`/enquiries/${id}/consumption`);
+  await page.getByRole("button", { name: "Save consumption basis" }).click();
+  await expect(page.getByText("Completed")).toBeVisible();
+  await expect(page).toHaveURL(new RegExp(`/enquiries/${id}$`));
+});
+
+test("sign-in page shows no demo accounts and the sidebar has plain group names", async ({ page }) => {
+  await page.goto("/login");
+  await expect(page.getByText("Local demo accounts")).toHaveCount(0);
+  await expect(page.getByText("Modules 1 and 2")).toHaveCount(0);
+  await login(page, "Merchandiser");
+  for (const t of ["Enquiry and style", "Capacity", "Costing"]) await expect(page.locator(".og-nav-group", { hasText: t })).toBeVisible();
+  await expect(page.getByText(/^Module \d/)).toHaveCount(0);
 });

@@ -26,7 +26,7 @@ npm install
 cp .env.example .env     # then edit DATABASE_URL and AUTH_SECRET
 npm run db:migrate       # build the tables
 npm run db:seed          # load demo data (wipes existing data)
-npm run dev              # website on http://localhost:3000
+npm run demo             # fast production build, website on http://localhost:3000 (use npm run dev only while editing code)
 ```
 
 In a second terminal, to browse the database at http://localhost:5555:
@@ -39,7 +39,7 @@ PostgreSQL 16 must be running (`pg_isready`; on a Mac with Homebrew: `brew servi
 
 ## Demo accounts
 
-All five use the password **`ordergate123`**. On the sign-in page you can click a role to fill the form. Defined in [`src/lib/demo-accounts.ts`](src/lib/demo-accounts.ts).
+All five use the password **`ordergate123`**. Type them on the sign-in page. Defined in [`src/lib/demo-accounts.ts`](src/lib/demo-accounts.ts).
 
 | Role | Email |
 |---|---|
@@ -102,7 +102,7 @@ PostgreSQL database `ordergate_project`. Tables are defined in [`prisma/schema.p
 
 ```bash
 npm test               # Vitest: maths, rules, exchange-rate fallback (40 tests)
-npm run test:e2e       # Playwright in Chrome (re-seeds the database first, 7 scenarios)
+npm run test:e2e       # Playwright in Chrome (re-seeds the database first, 9 scenarios; set E2E_PORT to run against a second server and database
 npx tsc --noEmit       # TypeScript check
 ```
 

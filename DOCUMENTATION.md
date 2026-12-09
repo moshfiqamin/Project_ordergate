@@ -66,7 +66,7 @@ Small glossary:
 | Commercial Manager | Mehjabin Tabassum | `mehjabin@ordergate.test` | `ordergate123` |
 | Administrator | Factory Admin | `admin@ordergate.test` | `ordergate123` |
 
-**Shortcut:** on the sign-in page, click a role in the "Local demo accounts" list. It fills in the email and password for you. Then press **Sign in**.
+**How to sign in:** the sign-in page is clean on purpose (no account list). Type the email and the password from this table, then press **Sign in**.
 
 These are demo accounts for your laptop only. The file that defines them is `src/lib/demo-accounts.ts`, and the seed script creates them in the database.
 
@@ -231,15 +231,19 @@ After a re-seed, any browser that was signed in is signed out automatically (the
 
 ### Step 4: start the website
 
+For a **fast, smooth demo** (recommended), use the production build:
+
 ```bash
-npm run dev
+npm run demo
 ```
 
-Wait for `Ready`. Then open Chrome and go to:
+It builds the site once (about 30 seconds) and then every click answers in a few milliseconds. Wait for `Ready`, then open Chrome and go to:
 
 **http://localhost:3000**
 
-You land on the sign-in page. The very first page load after starting can take around 10 seconds while it compiles. Leave this terminal window open. Closing it stops the website. Press `Ctrl + C` to stop it on purpose.
+You land on the sign-in page. Leave this terminal window open. Closing it stops the website. Press `Ctrl + C` to stop it on purpose.
+
+Only when you are **editing code** use `npm run dev` instead. It reloads on every save, but it compiles each page the first time you open it, so the first click on every page feels slow. That is normal for dev mode, not a bug.
 
 ### Step 5: open the database in the browser (a second terminal)
 
@@ -283,14 +287,14 @@ npm run test:e2e
 
 - `npm test`: 40 quick tests (maths, rules, and the exchange-rate fallback against the database).
 - `npx tsc --noEmit`: checks all TypeScript for mistakes. No output means no errors.
-- `npm run test:e2e`: Playwright opens real Chrome and clicks through the app (7 scenarios). **Warning:** it re-seeds the database first, so it wipes anything you added by hand. Do not run it right before showing your faculty unless you re-seed after.
+- `npm run test:e2e`: Playwright opens real Chrome and clicks through the app (9 scenarios). **Warning:** it re-seeds the database first, so it wipes anything you added by hand. Do not run it right before showing your faculty unless you re-seed after.
 
 ### If something goes wrong
 
 | Problem | Fix |
 |---|---|
-| "This site can't be reached" on localhost:3000 | `npm run dev` is not running. Start it (Step 4). |
-| Port 3000 already in use | `lsof -ti :3000 \| xargs kill` then run `npm run dev` again |
+| "This site can't be reached" on localhost:3000 | The site is not running. Start it with `npm run demo` (Step 4). |
+| Port 3000 already in use | `lsof -ti :3000 \| xargs kill` then run `npm run demo` again |
 | Page says it cannot connect to the database | Start PostgreSQL (Step 1) |
 | Sign-in page keeps showing after you sign in | Wait a few seconds after a fresh start, then try again |
 | Data looks messy after experiments | `npm run db:seed` to reset |
@@ -330,7 +334,7 @@ Two ideas worth telling your faculty:
 
 **Before you start (2 minutes):**
 
-1. Terminal 1: `cd` to the project, `npm run db:seed`, then `npm run dev`.
+1. Terminal 1: `cd` to the project, `npm run db:seed`, then `npm run demo`.
 2. Terminal 2: `cd` to the project, `npm run db:studio`.
 3. Open VS Code on the project (`code .` from the project folder).
 4. Chrome tab 1: http://localhost:3000 (sign-in page). Chrome tab 2: http://localhost:5555 (database).
@@ -348,7 +352,7 @@ Follow the roles in this order. Each part says what to click, what you should se
 
 ### Part A: Common workflow, sign in, sign out, roles (Administrator)
 
-1. On the sign-in page click **Administrator**, then **Sign in**. You land on the dashboard.
+1. On the sign-in page type `admin@ordergate.test` and `ordergate123`, then press **Sign in**. You land on the dashboard.
 2. Point out the sidebar: only the pages this role may see. Admin has **Users and roles** and **Audit trail**, but no **Cost rate cards**.
 3. Open **Users and roles**. Create a new user (full name, email, role, temporary password). A toast says "User created".
 4. Open **Audit trail**: the new entry `user.create` is there.
@@ -523,7 +527,7 @@ git log --oneline
 **Tested:**
 
 - 40 automated unit and database tests pass (formulas, rounding, rate-card lookup, exchange-rate parsing and stale fallback, capacity netting, schedule maths).
-- 7 Playwright browser scenarios pass in Google Chrome: roles being refused, validation errors, hold/commit/release, SMV versioning, bulletin save, line efficiency, calendar exception, user creation, audit trail, rate cards, price floor, loss-making case.
+- 9 Playwright browser scenarios pass in Google Chrome: roles being refused, validation errors, hold/commit/release, SMV versioning, bulletin save, line efficiency, calendar exception, user creation, audit trail, rate cards, price floor, loss-making case.
 - TypeScript compiles with zero errors.
 - Module 3 was also checked by hand in Chrome, including a live exchange rate from open.er-api.com.
 
@@ -545,7 +549,7 @@ Every file tracked in the repository (the 24 photos in `public/img` are listed i
 | `.gitignore` | 9 |  |
 | `README.md` | 48 |  |
 | `e2e/global-setup.ts` | 6 | Reset the database to the demo data before the suite runs (the seed wipes and reloads everything). |
-| `e2e/helpers.ts` | 27 | Sign in with the demo chip for a role (the chip fills in that role's demo credentials). |
+| `e2e/helpers.ts` | 27 | Sign in by typing the demo email and password for a role. |
 | `e2e/module3.spec.ts` | 60 | Module 3 (features 1 and 2) end to end, across roles. |
 | `e2e/modules1-2.spec.ts` | 76 | Modules 1 and 2 plus common workflows, end to end (the flows that were not yet verified in the browser). |
 | `next.config.mjs` | 6 |  |
