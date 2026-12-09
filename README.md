@@ -102,7 +102,7 @@ PostgreSQL database `ordergate_project`. Tables are defined in [`prisma/schema.p
 
 ```bash
 npm test               # Vitest: maths, rules, exchange-rate fallback (40 tests)
-npm run test:e2e       # Playwright in Chrome (re-seeds the database first, 9 scenarios; set E2E_PORT to run against a second server and database
+npm run test:e2e       # Playwright in Chrome (re-seeds the database first, 9 scenarios; set E2E_PORT to run against a second server and database)
 npx tsc --noEmit       # TypeScript check
 ```
 
