@@ -15,9 +15,9 @@ export async function getConsumptionPage(enquiryId: string) {
     hasBulletin: !!e.bulletin,
     basis: c ? {
       fabricName: c.fabricName, fabricUnit: c.fabricUnit, fabricConsumption: Number(c.fabricConsumption), wastagePct: Number(c.wastagePct),
-      supplierLeadDays: c.supplierLeadDays, fabricPerPiece: Number(c.fabricPerPiece), totalFabricRequired: Number(c.totalFabricRequired),
+      supplierLeadDays: c.supplierLeadDays, fabricUnitPrice: c.fabricUnitPrice === null ? null : Number(c.fabricUnitPrice), fabricPriceCurrency: c.fabricPriceCurrency as "BDT" | "USD", fabricPerPiece: Number(c.fabricPerPiece), totalFabricRequired: Number(c.totalFabricRequired),
       latestFabricInhouse: toISODay(c.latestFabricInhouse), orderFabricBy: toISODay(addDays(c.latestFabricInhouse, -c.supplierLeadDays)),
-      trims: c.trims.map((t) => ({ name: t.name, unit: t.unit, perPiece: Number(t.perPiece), totalRequired: Number(t.totalRequired) })),
+      trims: c.trims.map((t) => ({ name: t.name, unit: t.unit, perPiece: Number(t.perPiece), unitPrice: t.unitPrice === null ? null : Number(t.unitPrice), priceCurrency: t.priceCurrency as "BDT" | "USD", totalRequired: Number(t.totalRequired) })),
     } : null,
   };
 }

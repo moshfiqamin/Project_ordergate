@@ -20,7 +20,7 @@ export async function latestFabricDate(shipmentDate: Date, requiredMinutes: numb
   return latestFabricIgnoringLoad({ shipmentDate, requiredMinutes, lead: plan.lead, lines, ctx: plan.ctx }).latestFabric;
 }
 
-export type TrimIn = { name: string; unit: string; perPiece: number };
+export type TrimIn = { name: string; unit: string; perPiece: number; unitPrice?: number | null; priceCurrency?: string };
 
 /** Pure: per-piece fabric, total fabric and total of each trim, all grossed up by wastage. */
 export function deriveMaterials(a: { unit: FabricUnit; consumption: number; wastagePct: number; quantity: number; trims: TrimIn[] }) {

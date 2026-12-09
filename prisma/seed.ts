@@ -23,7 +23,7 @@ async function wipe() {
   // CASCADE clears dependants; RESTART IDENTITY is harmless (ids are cuids).
   await prisma.$executeRawUnsafe(
     `TRUNCATE "AuditLog","FeasibilityRun","CapacityAllocation","CalendarException","EfficiencyRevision","ProductionLine",
-     "TrimItem","ConsumptionBasis","BulletinOperation","Bulletin","OperationSmvVersion","Operation",
+     "PriceFloorCalc","CostRateCard","FxRate","TrimItem","ConsumptionBasis","BulletinOperation","Bulletin","OperationSmvVersion","Operation",
      "EnquiryBreakdown","Enquiry","Style","FactorySettings","User" RESTART IDENTITY CASCADE`,
   );
 }
@@ -130,11 +130,25 @@ async function main() {
     });
   }
 
+  // ---- Module 3: two versions of the cost rate card + one stored FX rate (used as the offline fallback) ----
+  const cm = users.COMMERCIAL_MANAGER;
+  await prisma.costRateCard.create({ data: { effectiveFrom: D("2026-01-01"), costMinuteRate: 3.0, overheadRatePerMin: 1.0, commissionPct: 4, freightPerPc: 6, freightCurrency: "BDT", minMarginPct: 8, note: "Initial 2026 rate card", createdById: cm, createdByName: "Mehjabin Tabassum" } });
+  await prisma.costRateCard.create({ data: { effectiveFrom: D("2026-07-01"), costMinuteRate: 3.2, overheadRatePerMin: 1.1, commissionPct: 5, freightPerPc: 7, freightCurrency: "BDT", minMarginPct: 10, note: "Mid-year wage and freight review", createdById: cm, createdByName: "Mehjabin Tabassum" } });
+  await prisma.fxRate.create({ data: { quote: "BDT", rate: 122.0, source: "SEED", sourceUpdatedAt: new Date("2026-12-01T00:00:00Z") } });
+
   // ---- enquiries, bulletins, consumption ----
   const plan = await loadPlanningContext();
   const colours = ["White", "Navy", "Olive"];
   const sizes = ["S", "M", "L", "XL", "XXL"];
   type Enq = { ref: string; buyer: string; style: string; qty: number; price: number; ship: string; status: "OPEN" | "CONFIRMED" | "QUOTED"; grid: number[][]; bulletin: string[]; fabric: [string, "PER_PIECE" | "PER_DOZEN", number, number, number]; trims: [string, string, number][] };
+  // MODULE 3 demo prices (BDT): [fabric price per unit, [trim prices in the order the trims are listed]].
+  // ENQ-0044 is priced so the target sits BELOW cost, to show the loss-making state.
+  const PRICES: Record<string, [number, number[]]> = {
+    "ENQ-2027-0041": [620, [120, 1.2, 2.5, 2.5]],
+    "ENQ-2027-0042": [560, [120, 1.0, 2.5]],
+    "ENQ-2027-0043": [290, [1.0, 18, 2.5]],
+    "ENQ-2027-0044": [1100, [95, 120]],
+  };
   const enquiries: Enq[] = [
     { ref: "ENQ-2027-0041", buyer: "Northwind Apparel", style: "ST-4410", qty: 40000, price: 4.1, ship: "2027-04-15", status: "OPEN",
       grid: [[1400, 3200, 4000, 2600, 1000], [1600, 3600, 4400, 2800, 1200], [1600, 3400, 4400, 3000, 1800]],
@@ -183,8 +197,8 @@ async function main() {
     const { latestFabric } = latestFabricIgnoringLoad({ shipmentDate: D(q.ship), requiredMinutes: mins, lead: plan.lead, lines: eligible, ctx: plan.ctx });
     await prisma.consumptionBasis.create({
       data: { enquiryId: enquiry.id, fabricName, fabricUnit: unit, fabricConsumption: cons, wastagePct: wastage, supplierLeadDays: leadDays,
-        fabricPerPiece: perPc, totalFabricRequired: withWastage(perPc, q.qty, wastage), latestFabricInhouse: latestFabric,
-        trims: { create: q.trims.map(([name, u, per]) => ({ name, unit: u, perPiece: per, totalRequired: withWastage(per, q.qty, wastage) })) } },
+        fabricUnitPrice: PRICES[q.ref][0], fabricPriceCurrency: "BDT", fabricPerPiece: perPc, totalFabricRequired: withWastage(perPc, q.qty, wastage), latestFabricInhouse: latestFabric,
+        trims: { create: q.trims.map(([name, u, per], ti) => ({ name, unit: u, perPiece: per, totalRequired: withWastage(per, q.qty, wastage), unitPrice: PRICES[q.ref][1][ti], priceCurrency: "BDT" })) } },
     });
 
     // confirmed order: commit its minutes across the eligible lines for 4 weeks in March

@@ -20,8 +20,8 @@ export default async function ConsumptionPage({ params }: { params: Promise<{ id
       <ConsumptionForm key={b ? b.fabricName + b.totalFabricRequired : "new"} enquiryId={id} quantity={d.enquiry.quantity} readOnly={readOnly} hasBulletin={d.hasBulletin}
         basis={b ? { latestFabricInhouse: b.latestFabricInhouse, orderFabricBy: b.orderFabricBy } : null}
         defaults={b
-          ? { fabricName: b.fabricName, fabricUnit: b.fabricUnit, fabricConsumption: b.fabricConsumption, wastagePct: b.wastagePct, supplierLeadDays: b.supplierLeadDays, trims: b.trims.map((t) => ({ name: t.name, unit: t.unit, perPiece: t.perPiece })) }
-          : { fabricName: "", fabricUnit: "PER_PIECE", fabricConsumption: "" as unknown as number, wastagePct: 5, supplierLeadDays: 30, trims: [] }} />
+          ? { fabricName: b.fabricName, fabricUnit: b.fabricUnit, fabricConsumption: b.fabricConsumption, wastagePct: b.wastagePct, supplierLeadDays: b.supplierLeadDays, fabricUnitPrice: b.fabricUnitPrice, fabricPriceCurrency: b.fabricPriceCurrency, trims: b.trims.map((t) => ({ name: t.name, unit: t.unit, perPiece: t.perPiece, unitPrice: t.unitPrice, priceCurrency: t.priceCurrency })) }
+          : { fabricName: "", fabricUnit: "PER_PIECE", fabricConsumption: "" as unknown as number, wastagePct: 5, supplierLeadDays: 30, fabricUnitPrice: null, fabricPriceCurrency: "BDT", trims: [] }} />
     </div>
   );
 }

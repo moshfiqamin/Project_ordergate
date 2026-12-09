@@ -25,13 +25,13 @@ export async function saveConsumptionAction(raw: unknown): Promise<ActionResult>
       if (!e) throw new AppError("Enquiry not found.", "NOT_FOUND");
       if (e.status === "CONFIRMED" || e.status === "LOST") throw new AppError("A confirmed or lost enquiry is locked.", "CONFLICT");
 
-      const d = deriveMaterials({ unit: v.fabricUnit, consumption: v.fabricConsumption, wastagePct: v.wastagePct, quantity: e.quantity, trims: v.trims });
+      const d = deriveMaterials({ unit: v.fabricUnit, consumption: v.fabricConsumption, wastagePct: v.wastagePct, quantity: e.quantity, trims: v.trims.map((t) => ({ name: t.name, unit: t.unit, perPiece: t.perPiece, unitPrice: t.unitPrice, priceCurrency: t.priceCurrency })) });
       const mins = e.bulletin ? Number(e.bulletin.totalMinutes) : 0;
       const latest = await latestFabricDate(e.shipmentDate, mins, e.style.category);
 
       const data = {
         fabricName: v.fabricName, fabricUnit: v.fabricUnit, fabricConsumption: v.fabricConsumption, wastagePct: v.wastagePct,
-        supplierLeadDays: v.supplierLeadDays, fabricPerPiece: d.fabricPerPiece, totalFabricRequired: d.totalFabricRequired, latestFabricInhouse: latest,
+        supplierLeadDays: v.supplierLeadDays, fabricUnitPrice: v.fabricUnitPrice, fabricPriceCurrency: v.fabricPriceCurrency, fabricPerPiece: d.fabricPerPiece, totalFabricRequired: d.totalFabricRequired, latestFabricInhouse: latest,
       };
       if (e.consumption) await tx.trimItem.deleteMany({ where: { basisId: e.consumption.id } });
       const basis = await tx.consumptionBasis.upsert({
@@ -41,8 +41,8 @@ export async function saveConsumptionAction(raw: unknown): Promise<ActionResult>
       });
       await writeAudit(tx, user, {
         action: e.consumption ? "consumption.update" : "consumption.create", entity: "ConsumptionBasis", entityId: basis.id,
-        before: e.consumption ? { consumption: Number(e.consumption.fabricConsumption), wastagePct: Number(e.consumption.wastagePct) } : undefined,
-        after: { consumption: v.fabricConsumption, wastagePct: v.wastagePct, totalFabric: d.totalFabricRequired, trims: d.trims.length },
+        before: e.consumption ? { consumption: Number(e.consumption.fabricConsumption), wastagePct: Number(e.consumption.wastagePct), fabricUnitPrice: e.consumption.fabricUnitPrice === null ? null : Number(e.consumption.fabricUnitPrice) } : undefined,
+        after: { consumption: v.fabricConsumption, wastagePct: v.wastagePct, totalFabric: d.totalFabricRequired, trims: d.trims.length, fabricUnitPrice: v.fabricUnitPrice, fabricPriceCurrency: v.fabricPriceCurrency },
       });
     });
     revalidatePath(`/enquiries/${v.enquiryId}`);

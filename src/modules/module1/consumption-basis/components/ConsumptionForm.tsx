@@ -60,14 +60,19 @@ export default function ConsumptionForm({ enquiryId, quantity, defaults, basis, 
               <Field label="Allowed wastage" required error={e("wastagePct")}><div className="og-ingroup"><input className="og-input" inputMode="decimal" {...register("wastagePct")} /><span className="og-addon">%</span></div></Field>
               <Field label="Supplier lead time" required error={e("supplierLeadDays")}><div className="og-ingroup"><input className="og-input" inputMode="numeric" {...register("supplierLeadDays")} /><span className="og-addon">days</span></div></Field>
             </div>
+            {/* MODULE 3 input: the price floor needs a price for every material */}
+            <div className="og-form-row">
+              <Field label="Fabric price" error={e("fabricUnitPrice")} help="Per metre or kg. Required before the price floor can be calculated"><input className="og-input" inputMode="decimal" {...register("fabricUnitPrice")} /></Field>
+              <Field label="Price currency"><select className="og-select" {...register("fabricPriceCurrency")}><option value="BDT">BDT</option><option value="USD">USD</option></select></Field>
+            </div>
           </fieldset>
         </div>
         <div className="og-card">
           <div className="og-card-head"><h2 className="og-h3">Trims and accessories</h2><span className="og-badge og-badge--neutral og-badge--bare">{trims.fields.length} lines</span>
-            {!dis && <div className="og-card-tools"><button type="button" className="og-btn og-btn--secondary og-btn--sm" onClick={() => trims.append({ name: "", unit: "pcs", perPiece: "" as unknown as number })}><Plus /> Add trim</button></div>}</div>
+            {!dis && <div className="og-card-tools"><button type="button" className="og-btn og-btn--secondary og-btn--sm" onClick={() => trims.append({ name: "", unit: "pcs", perPiece: "" as unknown as number, unitPrice: null, priceCurrency: "BDT" })}><Plus /> Add trim</button></div>}</div>
           {serverErr.trims && <div className="og-card-body"><div className="og-err">{serverErr.trims}</div></div>}
           <table className="og-table">
-            <thead><tr><th>Trim</th><th>Unit</th><th className="num">Qty / piece</th><th className="num">Total requirement</th><th /></tr></thead>
+            <thead><tr><th>Trim</th><th>Unit</th><th className="num">Qty / piece</th><th className="num">Total requirement</th><th className="num">Price / unit</th><th>Currency</th><th /></tr></thead>
             <tbody>
               {trims.fields.map((f, i) => (
                 <tr key={f.id}>
@@ -75,10 +80,12 @@ export default function ConsumptionForm({ enquiryId, quantity, defaults, basis, 
                   <td style={{ width: 90 }}><input aria-label="Unit" className="og-input" disabled={dis} {...register(`trims.${i}.unit`)} /></td>
                   <td style={{ width: 130 }}><input aria-label="Quantity per piece" className="og-input" style={{ textAlign: "right" }} disabled={dis} inputMode="decimal" {...register(`trims.${i}.perPiece`)} />{errors.trims?.[i]?.perPiece && <div className="og-err">{errors.trims[i]!.perPiece!.message}</div>}</td>
                   <td className="num og-strong">{(trimTotals[i] ?? 0).toLocaleString()}</td>
+                  <td style={{ width: 120 }}><input aria-label="Trim price per unit" className="og-input" style={{ textAlign: "right" }} disabled={dis} inputMode="decimal" {...register(`trims.${i}.unitPrice`)} />{errors.trims?.[i]?.unitPrice && <div className="og-err">{errors.trims[i]!.unitPrice!.message}</div>}</td>
+                  <td style={{ width: 90 }}><select aria-label="Trim price currency" className="og-select" disabled={dis} {...register(`trims.${i}.priceCurrency`)}><option value="BDT">BDT</option><option value="USD">USD</option></select></td>
                   <td style={{ width: 40 }}>{!dis && <button type="button" className="og-icon-btn" aria-label="Remove trim" onClick={() => trims.remove(i)}><Trash size={14} /></button>}</td>
                 </tr>
               ))}
-              {trims.fields.length === 0 && <tr><td colSpan={5} className="og-small og-muted" style={{ padding: 20 }}>No trims yet.</td></tr>}
+              {trims.fields.length === 0 && <tr><td colSpan={7} className="og-small og-muted" style={{ padding: 20 }}>No trims yet.</td></tr>}
             </tbody>
           </table>
           {!dis && <div className="og-card-foot"><button className="og-btn og-btn--primary" style={{ marginLeft: "auto" }} disabled={pending}>{pending ? "Saving" : "Save consumption basis"}</button></div>}
