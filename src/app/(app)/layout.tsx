@@ -15,7 +15,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   try {
     user = await requireUser();
   } catch {
-    redirect("/login");
+    // clears a cookie whose user no longer exists/is inactive, then shows /login (no redirect loop)
+    redirect("/api/auth/session-expired");
   }
   const groups = NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.roles || i.roles.includes(user.role)) })).filter((g) => g.items.length);
   const initials = user.name.split(" ").map((p) => p[0]).slice(0, 2).join("");
