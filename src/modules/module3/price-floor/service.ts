@@ -7,6 +7,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import type { Tx } from "@/lib/prisma";
 import { toISODay } from "@/lib/dates";
+import { fabricPerPiece } from "@/modules/module1/consumption-basis/calc";
 import { pickRateCard } from "../cost-rate-cards/calc";
 import { missingPrices, stableStringify, type Currency, type FloorInput } from "./calc";
 
@@ -36,7 +37,8 @@ export async function gatherInputs(tx: Tx, enquiryId: string, asOf: string): Pro
   const c = e.consumption;
   const inputs: CalcInputs = {
     smv: Number(e.bulletin.totalSmv),
-    fabricPerPiece: Number(c.fabricPerPiece), wastagePct: Number(c.wastagePct),
+    // derived from the raw consumption, NOT the stored per-piece figure (which is rounded to 4 decimals)
+    fabricPerPiece: fabricPerPiece(c.fabricUnit, Number(c.fabricConsumption)), wastagePct: Number(c.wastagePct),
     fabricPrice: Number(c.fabricUnitPrice), fabricCurrency: c.fabricPriceCurrency as Currency,
     trims: c.trims.map((t) => ({ name: t.name, perPiece: Number(t.perPiece), price: Number(t.unitPrice), currency: t.priceCurrency as Currency })),
     costMinuteRate: Number(card.costMinuteRate), overheadRatePerMin: Number(card.overheadRatePerMin),

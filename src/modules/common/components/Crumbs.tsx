@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 const LABELS: Record<string, string> = {
   enquiries: "Enquiries", new: "New", operations: "Operation library", lines: "Production lines", calendar: "Capacity calendar",
   capacity: "Free capacity", feasibility: "Feasibility check", admin: "Administration", users: "Users and roles", audit: "Audit trail",
-  bulletin: "Operation bulletin", consumption: "Consumption basis",
+  bulletin: "Operation bulletin", consumption: "Consumption basis", costing: "Costing", "rate-cards": "Cost rate cards", edit: "Edit",
 };
 
 export default function Crumbs() {
