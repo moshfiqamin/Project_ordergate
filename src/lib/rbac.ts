@@ -21,6 +21,11 @@ export const PERMISSIONS = {
   "calendar.write": ["PRODUCTION_PLANNER"],
   "capacity.allocate": ["PRODUCTION_PLANNER"],
   "feasibility.run": ["MERCHANDISER", "PRODUCTION_PLANNER", "COMMERCIAL_MANAGER", "INDUSTRIAL_ENGINEER"],
+  // Module 3
+  "ratecard.write": ["COMMERCIAL_MANAGER"], // spec: commercial managers maintain rate cards and margin policy
+  "ratecard.read": ["MERCHANDISER", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"],
+  "pricefloor.run": ["MERCHANDISER", "COMMERCIAL_MANAGER"],
+  "pricefloor.read": ["MERCHANDISER", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"],
   // Common
   "admin.users": ["ADMIN"],
   "audit.read": ["ADMIN", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"],

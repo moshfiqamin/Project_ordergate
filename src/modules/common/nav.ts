@@ -24,6 +24,10 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    title: "Module 3 · Costing",
+    items: [{ href: "/rate-cards", label: "Cost rate cards", icon: "Receipt", roles: ["MERCHANDISER", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"], module: "m3" }],
+  },
+  {
     title: "Administration",
     items: [
       { href: "/admin/users", label: "Users and roles", icon: "UsersThree", roles: ["ADMIN"], module: "common" },

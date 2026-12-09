@@ -2,11 +2,11 @@
 // Sidebar links. Client component only because it needs usePathname() to mark the active page.
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { House, Envelope, Gear, Factory, CalendarBlank, ChartBar, Path, UsersThree, ListChecks } from "@phosphor-icons/react";
+import { House, Envelope, Gear, Factory, CalendarBlank, ChartBar, Path, UsersThree, ListChecks, Receipt } from "@phosphor-icons/react";
 import type { NavGroup } from "@/modules/common/nav";
 
 // Only the icons the menu uses are imported, so the client bundle stays small.
-const ICONS: Record<string, React.ComponentType<{ size?: number; weight?: "regular" }>> = { House, Envelope, Gear, Factory, CalendarBlank, ChartBar, Path, UsersThree, ListChecks };
+const ICONS: Record<string, React.ComponentType<{ size?: number; weight?: "regular" }>> = { House, Envelope, Gear, Factory, CalendarBlank, ChartBar, Path, UsersThree, ListChecks, Receipt };
 
 export default function NavLinks({ groups }: { groups: NavGroup[] }) {
   const path = usePathname();
