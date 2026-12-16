@@ -7,5 +7,5 @@ export default NextAuth(authConfig).auth;
 
 export const config = {
   // run on everything except Next internals, API auth routes and static images
-  matcher: ["/((?!api/auth|_next/static|_next/image|img|favicon.ico).*)"],
+  matcher: ["/((?!api/auth|api/cron|_next/static|_next/image|img|favicon.ico).*)"],
 };
