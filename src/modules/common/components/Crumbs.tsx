@@ -7,6 +7,7 @@ const LABELS: Record<string, string> = {
   enquiries: "Enquiries", new: "New", operations: "Operation library", lines: "Production lines", calendar: "Capacity calendar",
   capacity: "Free capacity", feasibility: "Feasibility check", admin: "Administration", users: "Users and roles", audit: "Audit trail",
   bulletin: "Operation bulletin", consumption: "Consumption basis", costing: "Costing", "rate-cards": "Cost rate cards", edit: "Edit",
+  verdict: "Verdict", quotations: "Quotations", holds: "Capacity holds", variance: "Variance review", reports: "Decision reports", alerts: "Alerts",
 };
 
 export default function Crumbs() {
@@ -22,7 +23,7 @@ export default function Crumbs() {
         return (
           <span key={href} className="og-row" style={{ gap: 7 }}>
             {i > 0 && <span className="sep">/</span>}
-            {last ? <strong>{label}</strong> : <Link href={href}>{label}</Link>}
+            {last ? <strong>{label}</strong> : p === "admin" ? <span>{label}</span> : /* no /admin page */ <Link href={href}>{label}</Link>}
           </span>
         );
       })}
