@@ -16,10 +16,12 @@ import { latestFabricIgnoringLoad } from "../src/modules/module2/feasibility-che
 import { lineWeeks } from "../src/modules/module2/capacity-calendar/calc";
 import { fabricPerPiece, withWastage } from "../src/modules/module1/consumption-basis/calc";
 import { totalSmv, totalMinutes } from "../src/modules/module1/operation-bulletin/calc";
+import { seedDecisions } from "./seed-decisions";
 
 const D = (s: string) => parseDay(s)!;
 
 async function wipe() {
+  await prisma.alert.deleteMany(); // no foreign key, so not covered by the cascade below
   // CASCADE clears dependants; RESTART IDENTITY is harmless (ids are cuids).
   await prisma.$executeRawUnsafe(
     `TRUNCATE "AuditLog","FeasibilityRun","CapacityAllocation","CalendarException","EfficiencyRevision","ProductionLine",
@@ -148,7 +150,16 @@ async function main() {
     "ENQ-2027-0042": [560, [120, 1.0, 2.5]],
     "ENQ-2027-0043": [290, [1.0, 18, 2.5]],
     "ENQ-2027-0044": [1100, [95, 120]],
+    "ENQ-2027-0045": [560, [120, 1.0, 2.5]],
+    "ENQ-2027-0046": [560, [120, 1.0, 2.5]],
+    "ENQ-2027-0047": [560, [120, 1.0, 2.5]],
   };
+  const tee = (ref: string, buyer: string, qty: number, price: number, ship: string): Enq => ({
+    ref, buyer, style: "ST-3305", qty, price, ship, status: "OPEN",
+    grid: [[100, 200, 200, 100, 100], [100, 200, 200, 100, 100], [100, 200, 200, 100, 100]],
+    bulletin: ["CUT-010", "CUT-020", "SEW-150", "SEW-130", "SEW-120", "SEW-210", "SEW-140", "FIN-310", "FIN-320", "FIN-330"],
+    fabric: ["180 GSM single jersey", "PER_PIECE", 0.26, 4, 20], trims: [["Sewing thread", "cone", 0.003], ["Neck label", "pcs", 1], ["Poly bag", "pcs", 1]],
+  });
   const enquiries: Enq[] = [
     { ref: "ENQ-2027-0041", buyer: "Northwind Apparel", style: "ST-4410", qty: 40000, price: 4.1, ship: "2027-04-15", status: "OPEN",
       grid: [[1400, 3200, 4000, 2600, 1000], [1600, 3600, 4400, 2800, 1200], [1600, 3400, 4400, 3000, 1800]],
@@ -166,6 +177,9 @@ async function main() {
       grid: [[500, 800, 800, 600, 300], [300, 500, 500, 400, 300], [100, 200, 200, 150, 150]],
       bulletin: ["CUT-010", "CUT-020", "SEW-130", "SEW-120", "FIN-310", "FIN-330"],
       fabric: ["Polar fleece 280 GSM", "PER_PIECE", 1.9, 6, 55], trims: [["Zipper", "pcs", 1], ["Sewing thread", "cone", 0.006]] },
+    tee("ENQ-2027-0045", "Harbor & Co", 3000, 3.4, "2027-04-20"),
+    tee("ENQ-2027-0046", "Kestrel Sport", 2500, 3.0, "2027-05-05"),
+    tee("ENQ-2027-0047", "Delta Basics", 4000, 1.2, "2027-05-12"),
   ];
 
   for (const q of enquiries) {
@@ -223,6 +237,8 @@ async function main() {
       }
     }
   }
+
+  await seedDecisions();
 
   await prisma.auditLog.create({ data: { actorId: users.ADMIN, actorName: "Factory Admin", actorRole: "ADMIN", action: "seed.load", entity: "System", entityId: "seed", reason: "Initial demo data loaded", after: { enquiries: enquiries.length } } });
   console.log(`Seeded. Weeks anchor example: ${toISODay(weekStartSat(D("2027-03-10")))}`);

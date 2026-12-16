@@ -6,10 +6,13 @@ import "server-only";
 // =============================================================================
 import { createHash } from "node:crypto";
 import type { Tx } from "@/lib/prisma";
-import { toISODay } from "@/lib/dates";
+import { toISODay, today } from "@/lib/dates";
+import { writeAudit } from "@/lib/audit";
+import { AppError } from "@/lib/errors";
+import type { SessionUser } from "@/lib/rbac";
 import { fabricPerPiece } from "@/modules/module1/consumption-basis/calc";
 import { pickRateCard } from "../cost-rate-cards/calc";
-import { missingPrices, stableStringify, type Currency, type FloorInput } from "./calc";
+import { computeFloor, missingPrices, stableStringify, type Currency, type FloorInput } from "./calc";
 
 export type CalcInputs = Omit<FloorInput, "usdBdt">;
 
@@ -50,4 +53,26 @@ export async function gatherInputs(tx: Tx, enquiryId: string, asOf: string): Pro
   const snapshot = { ...inputs, quantity: e.quantity, rateCardId: card.id, rateCardEffectiveFrom: card.effectiveFromISO, fabricName: c.fabricName, asOf };
   const hash = createHash("sha256").update(stableStringify({ ...inputs, rateCardId: card.id })).digest("hex");
   return { ok: true, inputs, snapshot, hash, rateCardId: card.id, smv: inputs.smv, quantity: e.quantity, enquiryId };
+}
+
+/** Compute and store one immutable price-floor snapshot (the caller fetches the rate first). */
+export async function storeCalc(tx: Tx, user: SessionUser, enquiryId: string, fx: { id: string; rate: number; stale: boolean }) {
+  const asOf = toISODay(today());
+  const g = await gatherInputs(tx, enquiryId, asOf);
+  if (!g.ok) throw new AppError(g.problems.map((p) => p.text).join(" "), "VALIDATION");
+  const r = computeFloor({ ...g.inputs, usdBdt: fx.rate });
+  const calc = await tx.priceFloorCalc.create({
+    data: {
+      enquiryId, rateCardId: g.rateCardId, fxRateId: fx.id, fxStale: fx.stale, fxRateValue: fx.rate,
+      asOfDate: new Date(`${asOf}T00:00:00.000Z`), quantity: g.quantity, smv: g.smv,
+      inputs: g.snapshot as object, lines: r.lines as unknown as object, inputsHash: g.hash,
+      floorBdt: r.floorBdt, floorUsd: r.floorUsd, targetUsd: r.targetUsd, marginAtTargetPct: r.marginAtTargetPct, status: r.status,
+      createdByName: user.name,
+    },
+  });
+  await writeAudit(tx, user, {
+    action: "pricefloor.calculate", entity: "PriceFloorCalc", entityId: calc.id,
+    after: { enquiryId, floorUsd: r.floorUsd, targetUsd: r.targetUsd, status: r.status, usdBdt: fx.rate, fxStale: fx.stale, rateCardId: g.rateCardId },
+  });
+  return calc.id;
 }
