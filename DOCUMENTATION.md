@@ -189,7 +189,7 @@ Open the **Terminal** app on your Mac (or in VS Code use menu *Terminal → New 
 You only need this on a new computer.
 
 ```bash
-cd /Users/smmoshfiqulamin/local_docs/ordergate/Project_ordergate
+cd Project_ordergate
 npm install
 ```
 
@@ -214,7 +214,7 @@ The database name is `ordergate_project`, on port 5432.
 ### Step 2: go to the project folder
 
 ```bash
-cd /Users/smmoshfiqulamin/local_docs/ordergate/Project_ordergate
+cd Project_ordergate
 ```
 
 ### Step 3: (only if you want fresh demo data) reset and reload the data
@@ -250,7 +250,7 @@ Only when you are **editing code** use `npm run dev` instead. It reloads on ever
 Open a **new** terminal tab (`Cmd + T`) and type:
 
 ```bash
-cd /Users/smmoshfiqulamin/local_docs/ordergate/Project_ordergate
+cd Project_ordergate
 npm run db:studio
 ```
 
@@ -274,7 +274,7 @@ SELECT "effectiveFrom", "costMinuteRate", "commissionPct", "minMarginPct" FROM "
 ### Open the code in VS Code
 
 ```bash
-code /Users/smmoshfiqulamin/local_docs/ordergate/Project_ordergate
+code Project_ordergate
 ```
 
 ### Run the tests
@@ -512,7 +512,7 @@ Handy VS Code shortcuts: `Cmd + P` opens any file by typing its name. `Cmd + Shi
 - Git keeps the history. Each feature and fix was committed on its own with a clear message. See them with:
 
 ```bash
-cd /Users/smmoshfiqulamin/local_docs/ordergate/Project_ordergate
+cd Project_ordergate
 git log --oneline
 ```
 
@@ -682,7 +682,6 @@ All are JPEG files used as thumbnails and illustrations in the app: `fabric-drap
 - `node_modules/`: downloaded libraries (not our code).
 - `.next/`: temporary build output.
 - `test-results/`: temporary output from browser tests.
-- `.claude/`: local helper settings for the AI coding tool (not part of the app, not uploaded).
 
 ---
 

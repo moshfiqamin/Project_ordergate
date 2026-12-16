@@ -8,6 +8,8 @@ A buyer sends an enquiry. OrderGate helps the factory decide: can we make it, ca
 
 New to the project? Read **[DOCUMENTATION.md](DOCUMENTATION.md)**: the full beginner guide with the demo script for your faculty.
 
+**Team:** see [TEAM_GUIDE.md](TEAM_GUIDE.md) for setup and [docs/team-demo.html](docs/team-demo.html) for the feature demo. Manual test steps for features 11 to 16: [TESTING_GUIDE.md](TESTING_GUIDE.md).
+
 ## Jump to
 
 - [Quick start](#quick-start)
