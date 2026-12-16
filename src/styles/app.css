@@ -85,3 +85,10 @@ body { background: var(--c-page); min-height: 100dvh; }
 .og-inline-form .og-input, .og-inline-form .og-select { width: auto; min-width: 0; }
 .og-inline-form input[type="number"] { width: 110px; }
 .og-table-wrap { overflow-x: auto; }
+
+/* narrow screens: let tab rows and tables scroll inside the page instead of widening it */
+.og-stack-12, .og-stack-16, .og-stack-20 { grid-template-columns: minmax(0, 1fr); }
+.og-stack-12 > *, .og-stack-16 > *, .og-stack-20 > * { min-width: 0; }
+.og-tabs { overflow-x: auto; max-width: 100%; }
+.og-tab { white-space: nowrap; }
+.og-kv dd { min-width: 0; overflow-wrap: anywhere; }
