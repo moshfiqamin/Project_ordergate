@@ -7,6 +7,8 @@ const TABS = [
   { key: "consumption", label: "Consumption basis", path: "/consumption" },
   { key: "feasibility", label: "Feasibility", path: "/feasibility" },
   { key: "costing", label: "Costing", path: "/costing" },
+  { key: "verdict", label: "Verdict", path: "/verdict" },
+  { key: "quotations", label: "Quotations", path: "/quotations" },
 ];
 
 export default function EnquiryTabs({ id, active }: { id: string; active: string }) {

@@ -27,6 +27,12 @@ export const PERMISSIONS = {
   "ratecard.read": ["MERCHANDISER", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"],
   "pricefloor.run": ["MERCHANDISER", "COMMERCIAL_MANAGER"],
   "pricefloor.read": ["MERCHANDISER", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"],
+  "verdict.run": ["MERCHANDISER", "COMMERCIAL_MANAGER"],
+  "override.write": ["COMMERCIAL_MANAGER"],
+  "quotation.issue": ["MERCHANDISER"],
+  "variance.write": ["INDUSTRIAL_ENGINEER"],
+  "reports.run": ["MERCHANDISER", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"],
+  "alerts.settings": ["COMMERCIAL_MANAGER"],
   // Common
   "admin.users": ["ADMIN"],
   "audit.read": ["ADMIN", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"],

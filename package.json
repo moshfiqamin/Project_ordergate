@@ -2,7 +2,7 @@
   "name": "project-ordergate",
   "version": "0.1.0",
   "private": true,
-  "description": "OrderGate - Order Feasibility and Price-Floor Decision System (Modules 1 and 2)",
+  "description": "OrderGate - Order Feasibility and Price-Floor Decision System (16 features, 3 modules)",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
@@ -12,10 +12,11 @@
     "test:e2e": "playwright test",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts",
+    "db:seed": "tsx --conditions=react-server prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio --port 5555 --browser none",
-    "demo": "next build && next start -p 3000"
+    "demo": "next build && next start -p 3000",
+    "google:connect": "node scripts/google-connect.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
@@ -48,6 +49,6 @@
     "vitest": "^2.1.8"
   },
   "prisma": {
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx --conditions=react-server prisma/seed.ts"
   }
 }

@@ -5,6 +5,8 @@ import type { Role } from "@prisma/client";
 export type NavEntry = { href: string; label: string; icon: string; roles?: Role[]; module: string };
 export type NavGroup = { title: string; items: NavEntry[] };
 
+const STAFF: Role[] = ["MERCHANDISER", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"];
+
 export const NAV: NavGroup[] = [
   { title: "Overview", items: [{ href: "/", label: "Dashboard", icon: "House", module: "common" }] },
   {
@@ -26,6 +28,20 @@ export const NAV: NavGroup[] = [
   {
     title: "Costing",
     items: [{ href: "/rate-cards", label: "Cost rate cards", icon: "Receipt", roles: ["MERCHANDISER", "COMMERCIAL_MANAGER", "PRODUCTION_PLANNER", "INDUSTRIAL_ENGINEER"], module: "m3" }],
+  },
+  {
+    title: "Quotation and commitment",
+    items: [
+      { href: "/holds", label: "Capacity holds", icon: "Hourglass", roles: STAFF, module: "m3" },
+      { href: "/variance", label: "Variance review", icon: "ChartLineUp", roles: STAFF, module: "m3" },
+    ],
+  },
+  {
+    title: "Reports and alerts",
+    items: [
+      { href: "/reports", label: "Decision reports", icon: "FileText", roles: STAFF, module: "m3" },
+      { href: "/alerts", label: "Alerts", icon: "Bell", roles: STAFF, module: "m3" },
+    ],
   },
   {
     title: "Administration",

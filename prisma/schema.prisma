@@ -66,15 +66,18 @@ model AuditLog {
 
 /// Factory-wide settings (single row, id = 1). Lead times drive the backward schedule.
 model FactorySettings {
-  id               Int      @id @default(1)
-  weeklyOffDays    Int[] // 0=Sun .. 5=Fri .. 6=Sat. Bangladesh default: [5] (Friday)
-  bookingDays      Int      @default(2) // shipment booking before ship date
-  packingDays      Int      @default(2)
-  finishingDays    Int      @default(3)
-  cuttingDays      Int      @default(2)
-  fabricBufferDays Int      @default(3) // safety buffer between fabric in-house and cutting
-  holdValidityDays Int      @default(7) // default life of a capacity hold
-  updatedAt        DateTime @updatedAt
+  id                  Int      @id @default(1)
+  weeklyOffDays       Int[] // 0=Sun .. 5=Fri .. 6=Sat. Bangladesh default: [5] (Friday)
+  bookingDays         Int      @default(2) // shipment booking before ship date
+  packingDays         Int      @default(2)
+  finishingDays       Int      @default(3)
+  cuttingDays         Int      @default(2)
+  fabricBufferDays    Int      @default(3) // safety buffer between fabric in-house and cutting
+  holdValidityDays    Int      @default(7) // default life of a capacity hold
+  holdWarningDays     Int      @default(2) // alert this many days before a hold expires
+  unansweredDays      Int      @default(3) // alert when an enquiry has no quotation after this long
+  fxAlertThresholdPct Decimal  @default(2) @db.Decimal(5, 2) // USD/BDT move that triggers an alert
+  updatedAt           DateTime @updatedAt
 }
 
 // ---------------------------------------------------------------------------
@@ -125,6 +128,10 @@ model Enquiry {
   allocations CapacityAllocation[]
   feasibility FeasibilityRun[]
   priceFloors PriceFloorCalc[]
+  verdicts    Verdict[]
+  overrides   VerdictOverride[]
+  quotations  Quotation[]
+  actuals     OrderActual[]
 
   @@index([status])
   @@index([shipmentDate])
@@ -282,6 +289,7 @@ model ProductionLine {
   efficiencyRevisions EfficiencyRevision[]
   exceptions          CalendarException[]
   allocations         CapacityAllocation[]
+  actuals             OrderActual[]
 }
 
 /// Append-only efficiency profile (dated), so earlier estimates can be reproduced.
@@ -442,6 +450,145 @@ model PriceFloorCalc {
   calcVersion       Int          @default(1) // version of the formula
   createdByName     String
   createdAt         DateTime     @default(now())
+  verdicts          Verdict[]
 
   @@index([enquiryId, createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// MODULE 3 - VERDICT, QUOTATION, OVERRIDE, VARIANCE, ALERTS
+// ---------------------------------------------------------------------------
+
+enum VerdictOutcome {
+  ACCEPT
+  DECLINE
+  COUNTER_DATE
+  COUNTER_PRICE
+}
+
+/// "Produce the Feasibility and Price Verdict": immutable, versioned per enquiry.
+model Verdict {
+  id              String         @id @default(cuid())
+  enquiryId       String
+  enquiry         Enquiry        @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  calcId          String
+  calc            PriceFloorCalc @relation(fields: [calcId], references: [id])
+  version         Int
+  outcome         VerdictOutcome
+  constraint      String // NONE | PRICE_BELOW_FLOOR | LOSS_MAKING | PRICE_AND_DATE | CAPACITY | FABRIC_LEAD_TIME | SHIP_DATE_TOO_SOON | NO_LINES
+  headline        String
+  floorUsd        Decimal        @db.Decimal(10, 4)
+  targetUsd       Decimal        @db.Decimal(10, 4)
+  shipmentDate    DateTime       @db.Date
+  counterPriceUsd Decimal?       @db.Decimal(10, 4)
+  counterShipDate DateTime?      @db.Date
+  assumptions     Json
+  inputsHash      String // detects "enquiry or costing changed since this verdict"
+  createdByName   String
+  createdAt       DateTime       @default(now())
+
+  overrides  VerdictOverride[]
+  quotations Quotation[]
+
+  @@unique([enquiryId, version])
+}
+
+/// "Record Decision Overrides with Mandatory Reason". DB CHECK: reason >= 10 characters.
+model VerdictOverride {
+  id               String         @id @default(cuid())
+  enquiryId        String
+  enquiry          Enquiry        @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  verdictId        String
+  verdict          Verdict        @relation(fields: [verdictId], references: [id], onDelete: Cascade)
+  fromOutcome      VerdictOutcome
+  toOutcome        VerdictOutcome
+  approvedPriceUsd Decimal?       @db.Decimal(10, 4)
+  reason           String
+  appliesToVersion Int // quotation version this override applies to
+  createdById      String
+  createdByName    String
+  createdAt        DateTime       @default(now())
+
+  @@index([enquiryId, createdAt])
+}
+
+enum QuotationStatus {
+  ISSUED
+  SUPERSEDED
+  CONFIRMED
+  LOST
+  EXPIRED
+  WITHDRAWN
+}
+
+enum BuyerResponse {
+  PENDING
+  ACCEPTED
+  NEGOTIATING
+  REJECTED
+}
+
+/// "Issue and Version Quotations": a snapshot of what was offered and on what basis.
+model Quotation {
+  id            String          @id @default(cuid())
+  reference     String          @unique
+  enquiryId     String
+  enquiry       Enquiry         @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  verdictId     String
+  verdict       Verdict         @relation(fields: [verdictId], references: [id], onDelete: Cascade)
+  version       Int
+  priceUsd      Decimal         @db.Decimal(10, 4)
+  floorUsd      Decimal         @db.Decimal(10, 4)
+  shipmentDate  DateTime        @db.Date
+  validUntil    DateTime
+  status        QuotationStatus @default(ISSUED)
+  buyerResponse BuyerResponse   @default(PENDING)
+  buyerNote     String?
+  lostReason    String?
+  smv           Decimal         @db.Decimal(10, 4)
+  fxRateValue   Decimal         @db.Decimal(14, 6)
+  snapshot      Json // rate card, line efficiencies, capacity position, cost lines
+  createdByName String
+  createdAt     DateTime        @default(now())
+  closedAt      DateTime?
+
+  @@unique([enquiryId, version])
+  @@index([status, validUntil])
+}
+
+/// "Post-Commitment Variance Review": what was actually achieved on each line.
+model OrderActual {
+  id                   String         @id @default(cuid())
+  enquiryId            String
+  enquiry              Enquiry        @relation(fields: [enquiryId], references: [id], onDelete: Cascade)
+  lineId               String
+  line                 ProductionLine @relation(fields: [lineId], references: [id])
+  minutes              Int // committed minutes on this line (weight)
+  assumedSmv           Decimal        @db.Decimal(10, 4)
+  assumedEfficiencyPct Decimal        @db.Decimal(5, 2)
+  actualSmv            Decimal        @db.Decimal(10, 4)
+  actualEfficiencyPct  Decimal        @db.Decimal(5, 2)
+  note                 String?
+  recordedByName       String
+  updatedAt            DateTime       @updatedAt
+
+  @@unique([enquiryId, lineId])
+}
+
+/// Automated alerts. A partial unique index (SQL migration) allows one UNRESOLVED alert per eventKey.
+model Alert {
+  id             String    @id @default(cuid())
+  type           String // HOLD_EXPIRING | UNANSWERED | FX_DRIFT | OVERRIDE
+  eventKey       String
+  enquiryId      String?
+  title          String
+  body           String
+  recipients     String[]
+  emailStatus    String    @default("NOT_CONFIGURED") // SENT | NOT_CONFIGURED | FAILED
+  emailError     String?
+  createdAt      DateTime  @default(now())
+  acknowledgedAt DateTime?
+  resolvedAt     DateTime?
+
+  @@index([resolvedAt, createdAt])
 }

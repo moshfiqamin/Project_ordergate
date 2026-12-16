@@ -7,3 +7,5 @@ next-env.d.ts
 .claude
 test-results
 playwright-report
+.next-e2e
+db-backup-*.sql
