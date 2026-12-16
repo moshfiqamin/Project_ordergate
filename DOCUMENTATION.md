@@ -4,7 +4,7 @@ Hey! This guide explains the whole OrderGate project in plain, simple English, s
 
 1. What the project is
 2. The login accounts (with passwords) and what each role can do
-3. The 10 features and where each one lives in the code
+3. The 16 features and where each one lives in the code
 4. Exactly which commands to run, in which folder, to make the site live
 5. How to open the database
 6. A step-by-step demo script for your faculty
@@ -27,7 +27,7 @@ OrderGate answers these with numbers instead of guesses. Different people in the
 
 **Tech stack in one breath:** Next.js 15 (the website), React 19 (the screens), TypeScript (the language), Prisma (talks to the database), PostgreSQL 16 (the database), Zod (checks the typed-in data), Auth.js (sign in and sign out), Vitest (small tests), Playwright (tests that click through the real website in Chrome).
 
-**The 10 features we built:**
+**The 16 features we built:**
 
 | # | Module | Feature |
 |---|---|---|
@@ -41,6 +41,12 @@ OrderGate answers these with numbers instead of guesses. Different people in the
 | 8 | Module 2 | Delivery feasibility check (backward scheduling) |
 | 9 | Module 3 | Cost rate cards (versioned) |
 | 10 | Module 3 | Price floor with live USD to BDT conversion |
+| 11 | Module 3 | Feasibility and price verdict |
+| 12 | Module 3 | Issue and version quotations |
+| 13 | Module 3 | Decision overrides with mandatory reason |
+| 14 | Module 3 | Capacity holds, confirmation and expiry |
+| 15 | Module 3 | Variance review and efficiency learning loop |
+| 16 | Module 3 | Decision reports and automated alerts |
 
 Plus the "common" parts that every module uses: sign in, sign out, roles and permissions, user admin, and the audit trail.
 
@@ -103,6 +109,8 @@ These rules are enforced **on the server** in `src/lib/rbac.ts`. Hiding a button
 ---
 
 ## 3. Where is each feature in the code?
+
+The [README table](README.md#the-16-features-and-where-the-code-is) lists the page, folder and database tables for all 16 features. The details below cover features 1 to 10; test steps for 11 to 16 are in [TESTING_GUIDE.md](TESTING_GUIDE.md).
 
 All the code is in `Project_ordergate/src`. Each feature has its own folder under `src/modules/<module>/<feature>/`, and a "page" under `src/app/(app)/...` that is the URL you visit.
 

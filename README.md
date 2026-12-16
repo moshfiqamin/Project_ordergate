@@ -14,7 +14,7 @@ Manual test steps for features 11 to 16: [TESTING_GUIDE.md](TESTING_GUIDE.md).
 
 - [Quick start](#quick-start)
 - [Demo accounts](#demo-accounts)
-- [The 10 features and where the code is](#the-first-10-features-and-where-the-code-is)
+- [The 16 features and where the code is](#the-16-features-and-where-the-code-is)
 - [Who can do what](#who-can-do-what)
 - [Project map](#project-map)
 - [Database](#database)
@@ -53,9 +53,9 @@ All five use the password **`ordergate123`**. Type them on the sign-in page. Def
 
 Local demo only. Change or delete these before any real deployment.
 
-## The first 10 features and where the code is
+## The 16 features and where the code is
 
-Tip: search the repo for `MODULE 2 / FEATURE 4` (and so on). Every file of a feature carries that tag in its top comment.
+Tip: search the repo for `MODULE 2 / FEATURE 4` (and so on). Features 1 to 10 carry that tag in each file's top comment; features 11 to 16 are one folder each in `src/modules/module3`.
 
 | # | Feature | Page (URL) | Code | Tables |
 |---|---|---|---|---|
@@ -69,30 +69,27 @@ Tip: search the repo for `MODULE 2 / FEATURE 4` (and so on). Every file of a fea
 | 8 | Feasibility check | `/feasibility` | [`module2/feasibility-check`](src/modules/module2/feasibility-check) | FeasibilityRun |
 | 9 | Cost rate cards | `/rate-cards` | [`module3/cost-rate-cards`](src/modules/module3/cost-rate-cards) | CostRateCard |
 | 10 | Price floor with live USD to BDT rate | `/enquiries/<id>/costing` | [`module3/price-floor`](src/modules/module3/price-floor) | PriceFloorCalc, FxRate |
+| 11 | Feasibility and price verdict | `/enquiries/<id>/verdict` | [`module3/verdict`](src/modules/module3/verdict) | Verdict |
+| 12 | Issue and version quotations | `/enquiries/<id>/quotations` | [`module3/quotation`](src/modules/module3/quotation) | Quotation |
+| 13 | Decision overrides with mandatory reason | `/enquiries/<id>/verdict` | [`module3/override`](src/modules/module3/override) | VerdictOverride |
+| 14 | Capacity holds, confirmation and expiry | `/holds` | [`module3/holds`](src/modules/module3/holds) | CapacityAllocation, Quotation |
+| 15 | Variance review and efficiency learning loop | `/variance` | [`module3/variance`](src/modules/module3/variance) | OrderActual, EfficiencyRevision |
+| 16 | Decision reports and automated alerts | `/reports`, `/alerts` | [`module3/reports`](src/modules/module3/reports), [`module3/alerts`](src/modules/module3/alerts) | Alert |
 
 Inside every feature folder: `schema.ts` (Zod rules), `queries.ts` (reads), `actions.ts` (save logic: permission, validate, transaction, audit), `calc.ts` (pure maths), `components/` (screens). Trace a feature through: `src/app/(app)/<page>/page.tsx` then `queries.ts`, `components/`, `actions.ts`.
 
-## Verdict, quotation, holds, variance, reports
+## Gmail and Google Sheets (optional)
 
-| Feature | Page | Code in `src/modules/module3` |
-|---|---|---|
-| Produce the Feasibility and Price Verdict | enquiry > Verdict | `verdict/` |
-| Issue and Version Quotations | enquiry > Quotations | `quotation/` |
-| Record Decision Overrides with Mandatory Reason | enquiry > Verdict (Commercial Manager) | `override/` |
-| Manage Capacity Holds, Confirmation and Expiry | `/holds` | `holds/` |
-| Post-Commitment Variance Review and Efficiency Learning Loop | `/variance` | `variance/` |
-| Generate and Export Decision Reports and Send Automated Alerts | `/reports`, `/alerts` | `reports/`, `alerts/` |
-
-**Gmail and Google Sheets (optional).** Put `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (OAuth client of type Desktop app) and `GOOGLE_SHEET_ID` in `.env`, run `npm run google:connect`, then restart. `ALERT_EMAIL_TO` sends every alert to one address; the demo `.test` accounts are never mailed. Without these, alerts stay in the app and reports download as CSV. On Vercel, set `CRON_SECRET` for the daily alert check.
+Put `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (OAuth client of type Desktop app) and `GOOGLE_SHEET_ID` in `.env`, run `npm run google:connect`, then restart. `ALERT_EMAIL_TO` sends every alert to one address; the demo `.test` accounts are never mailed. Without these, alerts stay in the app and reports download as CSV. On Vercel, set `CRON_SECRET` for the daily alert check.
 
 ## Who can do what
 
 | Role | Can change |
 |---|---|
-| Merchandiser | Enquiries (1), consumption basis and prices (4); runs feasibility and price floor |
-| Industrial Engineer | Operation library (2), operation bulletin (3) |
-| Production Planner | Production lines (5), calendar (6), hold/commit/release capacity (7) |
-| Commercial Manager | Cost rate cards (9); runs price floor (10) |
+| Merchandiser | Enquiries (1), consumption basis and prices (4), verdicts (11), quotations and buyer responses (12); runs feasibility, price floor and reports (16) |
+| Industrial Engineer | Operation library (2), operation bulletin (3), achieved values and line efficiency from variance review (15); runs reports (16) |
+| Production Planner | Production lines (5), calendar (6), hold/commit/release capacity (7), confirm, extend or lose holds (14); runs reports (16) |
+| Commercial Manager | Cost rate cards (9), decision overrides (13), alert settings (16); runs price floor (10), verdicts (11) and reports (16) |
 | Administrator | Users and roles; reads the audit trail |
 
 Permissions are enforced on the server in [`src/lib/rbac.ts`](src/lib/rbac.ts), not only hidden in the menu.
