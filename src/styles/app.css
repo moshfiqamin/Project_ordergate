@@ -92,3 +92,10 @@ body { background: var(--c-page); min-height: 100dvh; }
 .og-tabs { overflow-x: auto; max-width: 100%; }
 .og-tab { white-space: nowrap; }
 .og-kv dd { min-width: 0; overflow-wrap: anywhere; }
+.og-card { min-width: 0; overflow-x: auto; }
+[class^="grid-"] > * { min-width: 0; }
+@media (max-width: 520px) {
+  [class^="grid-"] { grid-template-columns: minmax(0, 1fr) !important; }
+  .og-kv { grid-template-columns: minmax(0, 1fr); }
+  .og-kv dd { text-align: left; }
+}
