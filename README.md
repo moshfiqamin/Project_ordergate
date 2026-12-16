@@ -2,7 +2,7 @@
 
 Order feasibility and price-floor decision system for ready-made-garment (RMG) factories. CSE471 Group 03.
 
-A buyer sends an enquiry. OrderGate helps the factory decide: can we make it, can we ship on time, and what is the lowest price we can accept? It has **10 features** across 3 modules, plus sign in, roles and an audit trail.
+A buyer sends an enquiry. OrderGate helps the factory decide: can we make it, can we ship on time, and what is the lowest price we can accept? It has **16 features** across 3 modules, plus sign in, roles and an audit trail.
 
 **Stack:** Next.js 15 (App Router), React 19, TypeScript, Tailwind v4, Prisma, PostgreSQL 16, Zod, Auth.js, Vitest, Playwright.
 
@@ -12,7 +12,7 @@ New to the project? Read **[DOCUMENTATION.md](DOCUMENTATION.md)**: the full begi
 
 - [Quick start](#quick-start)
 - [Demo accounts](#demo-accounts)
-- [The 10 features and where the code is](#the-10-features-and-where-the-code-is)
+- [The 10 features and where the code is](#the-first-10-features-and-where-the-code-is)
 - [Who can do what](#who-can-do-what)
 - [Project map](#project-map)
 - [Database](#database)
@@ -51,7 +51,7 @@ All five use the password **`ordergate123`**. Type them on the sign-in page. Def
 
 Local demo only. Change or delete these before any real deployment.
 
-## The 10 features and where the code is
+## The first 10 features and where the code is
 
 Tip: search the repo for `MODULE 2 / FEATURE 4` (and so on). Every file of a feature carries that tag in its top comment.
 
@@ -69,6 +69,19 @@ Tip: search the repo for `MODULE 2 / FEATURE 4` (and so on). Every file of a fea
 | 10 | Price floor with live USD to BDT rate | `/enquiries/<id>/costing` | [`module3/price-floor`](src/modules/module3/price-floor) | PriceFloorCalc, FxRate |
 
 Inside every feature folder: `schema.ts` (Zod rules), `queries.ts` (reads), `actions.ts` (save logic: permission, validate, transaction, audit), `calc.ts` (pure maths), `components/` (screens). Trace a feature through: `src/app/(app)/<page>/page.tsx` then `queries.ts`, `components/`, `actions.ts`.
+
+## Verdict, quotation, holds, variance, reports
+
+| Feature | Page | Code in `src/modules/module3` |
+|---|---|---|
+| Produce the Feasibility and Price Verdict | enquiry > Verdict | `verdict/` |
+| Issue and Version Quotations | enquiry > Quotations | `quotation/` |
+| Record Decision Overrides with Mandatory Reason | enquiry > Verdict (Commercial Manager) | `override/` |
+| Manage Capacity Holds, Confirmation and Expiry | `/holds` | `holds/` |
+| Post-Commitment Variance Review and Efficiency Learning Loop | `/variance` | `variance/` |
+| Generate and Export Decision Reports and Send Automated Alerts | `/reports`, `/alerts` | `reports/`, `alerts/` |
+
+**Gmail and Google Sheets (optional).** Put `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (OAuth client of type Desktop app) and `GOOGLE_SHEET_ID` in `.env`, run `npm run google:connect`, then restart. `ALERT_EMAIL_TO` sends every alert to one address; the demo `.test` accounts are never mailed. Without these, alerts stay in the app and reports download as CSV. On Vercel, set `CRON_SECRET` for the daily alert check.
 
 ## Who can do what
 
@@ -101,8 +114,8 @@ PostgreSQL database `ordergate_project`. Tables are defined in [`prisma/schema.p
 ## Tests
 
 ```bash
-npm test               # Vitest: maths, rules, exchange-rate fallback (40 tests)
-npm run test:e2e       # Playwright in Chrome (re-seeds the database first, 9 scenarios; set E2E_PORT to run against a second server and database)
+npm test               # Vitest: rules and maths, plus the exchange-rate chooser (needs PostgreSQL)
+npm run test:e2e       # Playwright in Chrome, on its own database ordergate_e2e and port 3100 (20 tests)
 npx tsc --noEmit       # TypeScript check
 ```
 
