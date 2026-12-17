@@ -30,7 +30,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
               <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M2 5.5l6-3 6 3-6 3-6-3z" /><path d="M2 10.5l6 3 6-3" /></svg>
             </div>
             <div className="og-brand-name">OrderGate</div>
-            <span className="og-brand-env">Dev</span>
           </Link>
           <NavLinks groups={groups} />
           <div className="og-sidebar-foot">
