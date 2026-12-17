@@ -39,6 +39,17 @@ npm run db:studio
 
 PostgreSQL 16 must be running (`pg_isready`; on a Mac with Homebrew: `brew services start postgresql@16`).
 
+## Deploy on Vercel
+
+1. In Vercel, import this GitHub repository (framework preset: Next.js).
+2. Under **Storage**, add a Neon Postgres database in Singapore. It sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+3. Add the environment variables `AUTH_SECRET`, `CRON_SECRET`, `ALERT_EMAIL_TO` and the four `GOOGLE_*` values. Do not set `AUTH_URL`.
+4. Deploy. The build runs `vercel-build`, which applies the migrations on production builds only.
+5. Load the demo data once from your computer. **This erases the database it points at.**
+   `DATABASE_URL="<unpooled Neon URL>" SEED_PASSWORD="<a new password>" npm run db:seed`
+
+The daily alert check runs at about 03:00 UTC (09:00 in Dhaka).
+
 ## Demo accounts
 
 All five use the password **`ordergate123`**. Type them on the sign-in page. Defined in [`src/lib/demo-accounts.ts`](src/lib/demo-accounts.ts).
