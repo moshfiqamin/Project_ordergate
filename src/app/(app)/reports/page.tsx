@@ -8,6 +8,8 @@ import Switcher from "@/modules/module3/reports/Switcher";
 import { buildReport, REPORTS } from "@/modules/module3/reports/service";
 import { exportToSheetsAction } from "@/modules/module3/reports/actions";
 
+export const maxDuration = 60; // seconds: allows for several Google API calls on Vercel
+
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<{ type?: string; from?: string; to?: string }> }) {
   await requirePermission("reports.run");
   const r = await buildReport(await searchParams);

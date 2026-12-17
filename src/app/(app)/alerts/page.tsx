@@ -9,6 +9,8 @@ import { Card, Strip, Table, when } from "@/modules/module3/shared/ui";
 import Switcher from "@/modules/module3/reports/Switcher";
 import { acknowledgeAlertAction, checkAlertsAction, saveAlertSettingsAction } from "@/modules/module3/alerts/actions";
 
+export const maxDuration = 60; // seconds: allows for several Google API calls on Vercel
+
 export default async function AlertsPage() {
   const user = await requirePermission("reports.run");
   const [alerts, settings] = await Promise.all([
