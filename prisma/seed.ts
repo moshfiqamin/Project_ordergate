@@ -34,7 +34,7 @@ async function main() {
   await wipe();
 
   // ---- users (one per role) ----
-  const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  const hash = await bcrypt.hash(process.env.SEED_PASSWORD || DEMO_PASSWORD, 10) /* set SEED_PASSWORD for a public deployment */;
   const users: Record<string, string> = {};
   for (const a of DEMO_ACCOUNTS) {
     const u = await prisma.user.create({ data: { email: a.email, name: a.name, role: a.role, passwordHash: hash } });
