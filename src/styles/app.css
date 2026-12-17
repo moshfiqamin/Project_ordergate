@@ -99,3 +99,6 @@ body { background: var(--c-page); min-height: 100dvh; }
   .og-kv { grid-template-columns: minmax(0, 1fr); }
   .og-kv dd { text-align: left; }
 }
+/* search and filter rows wrap on phones instead of pushing the page sideways */
+[role="search"] { flex-wrap: wrap; }
+[role="search"] > * { max-width: 100%; }
