@@ -2,6 +2,7 @@
   "name": "project-ordergate",
   "version": "0.1.0",
   "private": true,
+  "engines": { "node": "22.x" },
   "description": "OrderGate - Order Feasibility and Price-Floor Decision System (16 features, 3 modules)",
   "scripts": {
     "dev": "next dev -p 3000",
@@ -15,6 +16,7 @@
     "db:seed": "tsx --require ./prisma/no-server-only.cjs prisma/seed.ts",
     "db:reset": "prisma migrate reset --force",
     "db:studio": "prisma studio --port 5555 --browser none",
+    "vercel-build": "sh scripts/vercel-build.sh",
     "demo": "next build && next start -p 3000",
     "google:connect": "node scripts/google-connect.mjs"
   },
