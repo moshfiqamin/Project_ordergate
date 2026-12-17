@@ -10,6 +10,8 @@ New to the project? Read **[DOCUMENTATION.md](DOCUMENTATION.md)**: the full begi
 
 Manual test steps for features 11 to 16: [TESTING_GUIDE.md](TESTING_GUIDE.md).
 
+**Live site:** https://project-ordergate.vercel.app
+
 ## Jump to
 
 - [Quick start](#quick-start)
